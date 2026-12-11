@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 安全学习站</title>
+<meta name="claude:search" content="AI 安全学习站的框架：一个中文学习手册，分 Security for AI（AI 系统自身的安全）和 AI for Security（用 AI 做安全）两条线，另有共同基础、动手训练营和模板。左侧是可折叠的章节目录和搜索，右侧是阅读栏，每章有学习目标、前置章节和按模板排好的小节骨架。外观与 Web3 安全学习站一致：米白纸面、金色强调、宋体标题，支持深色模式。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ground: #f6f5f1; --paper: #fffefb; --ink: #1d1c19; --ink-2: #5d5a52; --rule: #e4e1d8; --tint: #efece4;
+  --gold: #b38300; --gold-soft: #f8edcc;
+  --buy: #0e8f63; --buy-soft: #dcf2e7; --sell: #c93246; --sell-soft: #fae1e5;
+  --info: #2f66c9; --info-soft: #e3ebf9; --warn: #b65f00; --warn-soft: #fbead0;
+  --f-display: "Noto Serif SC", "Songti SC", "STSong", serif;
+  --f-body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --rail: 288px; --bar: 52px;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #131311; --paper: #1a1a17; --ink: #ebe9e2; --ink-2: #a5a298; --rule: #2f2e29; --tint: #23221e;
+    --gold: #f0b90b; --gold-soft: #3a3010; --buy: #2ebd85; --buy-soft: #12352a; --sell: #f6465d; --sell-soft: #3d1a20;
+    --info: #7ba5f5; --info-soft: #1a2640; --warn: #f0a340; --warn-soft: #3b2a12; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #131311; --paper: #1a1a17; --ink: #ebe9e2; --ink-2: #a5a298; --rule: #2f2e29; --tint: #23221e;
+  --gold: #f0b90b; --gold-soft: #3a3010; --buy: #2ebd85; --buy-soft: #12352a; --sell: #f6465d; --sell-soft: #3d1a20;
+  --info: #7ba5f5; --info-soft: #1a2640; --warn: #f0a340; --warn-soft: #3b2a12; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 72px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.8; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+a { color: var(--info); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; height: var(--bar); display: flex; align-items: center; gap: 12px; padding-inline: 16px; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; text-decoration: none; color: var(--ink); }
+.brand b { font-family: var(--f-display); font-weight: 800; font-size: 17px; white-space: nowrap; }
+.brand .tick { font-size: 12px; color: var(--gold); white-space: nowrap; }
+.spacer { flex: 1; }
+.icon-btn { font: inherit; font-size: 14px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 8px; height: 36px; padding-inline: 10px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.icon-btn:hover { border-color: var(--gold); }
+#menuBtn { display: none; }
+
+.shell { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+.rail { position: sticky; top: calc(var(--bar) + env(safe-area-inset-top, 0px)); height: calc(100vh - var(--bar)); overflow-y: auto; border-right: 1px solid var(--rule); background: var(--paper); padding: 14px 12px 40px; }
+.search { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--ground); color: var(--ink); }
+details > summary { list-style: none; cursor: pointer; user-select: none; border-radius: 6px; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary:hover { background: var(--tint); }
+.part { margin-top: 20px; }
+.part > summary h3 { display: flex; align-items: center; gap: 6px; margin: 0; padding: 6px 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.part > summary h3::before, .group > summary h4::before { content: ""; flex: none; width: 0; height: 0; border-left: 6px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform .15s; }
+.part[open] > summary h3::before, .group[open] > summary h4::before { transform: rotate(90deg); }
+.part-body { margin-left: 8px; padding-left: 6px; border-left: 1px solid var(--rule); }
+.group { margin-top: 10px; }
+.group > summary h4 { display: flex; align-items: center; gap: 6px; margin: 0; padding: 4px 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--ink-2); }
+.group > summary h4::before { border-left-width: 5px; border-top-width: 4px; border-bottom-width: 4px; }
+.gcount { margin-left: auto; font-family: var(--f-mono); font-weight: 400; opacity: .7; }
+.navlink { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 6px; align-items: baseline; padding: 4px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px; line-height: 1.5; }
+.navlink .code { font-family: var(--f-mono); font-size: 11px; color: var(--ink-2); }
+.navlink:hover { background: var(--tint); }
+.navlink[aria-current="page"] { background: var(--gold-soft); }
+.navlink[aria-current="page"] .code { color: var(--gold); font-weight: 600; }
+.toplinks .navlink { grid-template-columns: minmax(0, 1fr); }
+.results { margin-top: 10px; }
+.result { display: block; padding: 8px; border-radius: 6px; text-decoration: none; color: var(--ink); font-size: 13px; line-height: 1.5; }
+.result:hover { background: var(--tint); }
+.result b { display: block; font-size: 14px; }
+.result span { color: var(--ink-2); }
+
+main { min-width: 0; padding-inline: 16px; }
+.doc { max-width: 780px; margin: 0 auto; padding-block: 32px 80px; }
+.eyebrow { font-family: var(--f-mono); font-size: 13px; color: var(--gold); margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { font-family: var(--f-body); font-size: 12px; padding: 1px 9px; border-radius: 999px; background: var(--tint); color: var(--ink-2); }
+.chip.todo { background: var(--warn-soft); color: var(--warn); }
+.doc h1, .doc h2, .doc h3 { font-family: var(--f-display); line-height: 1.35; text-wrap: balance; }
+.doc h1 { font-size: 32px; font-weight: 800; margin: 0 0 18px; }
+.doc h2 { font-size: 23px; font-weight: 800; margin: 44px 0 12px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.doc h3 { font-size: 18px; font-weight: 600; margin: 28px 0 8px; }
+.doc p, .doc li { max-width: 68ch; }
+.doc ul, .doc ol { padding-left: 1.4em; }
+.doc code { font-family: var(--f-mono); font-size: .86em; background: var(--tint); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+blockquote { margin: 16px 0; padding: 10px 16px; border-radius: 8px; background: var(--tint); }
+blockquote p { margin: 6px 0; }
+blockquote.info { background: var(--info-soft); }
+blockquote.warn { background: var(--warn-soft); }
+blockquote.analogy { background: var(--gold-soft); }
+.stub { color: var(--ink-2); font-size: 15px; border: 1px dashed var(--rule); border-radius: 8px; padding: 8px 14px; margin: 10px 0; }
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.doc table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 1.6; }
+.doc th, .doc td { padding: 8px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
+.doc tr:last-child td { border-bottom: 0; }
+.doc th { background: var(--tint); font-weight: 600; white-space: nowrap; }
+.doc td.c { font-family: var(--f-mono); font-size: 12.5px; white-space: nowrap; }
+.doc td a { text-decoration: none; }
+
+/* two-line hero map */
+.lines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0 8px; }
+.line { border-radius: 12px; padding: 16px; background: var(--paper); border: 1px solid var(--rule); }
+.line h3 { margin: 0 0 4px; font-size: 18px; }
+.line .sub { font-size: 13px; color: var(--ink-2); margin: 0 0 10px; }
+.line.s { border-top: 4px solid var(--sell); }
+.line.a { border-top: 4px solid var(--info); }
+.tier { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-top: 1px dashed var(--rule); font-size: 14px; line-height: 1.55; }
+.tier b { font-size: 12px; color: var(--ink-2); padding-top: 2px; }
+.base, .camp { margin-top: 12px; border-radius: 12px; padding: 12px 16px; background: var(--gold-soft); font-size: 14px; line-height: 1.6; }
+.camp { background: var(--tint); }
+.base b, .camp b { font-family: var(--f-display); }
+@media (max-width: 640px) { .lines { grid-template-columns: minmax(0, 1fr); } }
+
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 56px; }
+.pager a { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; text-decoration: none; color: var(--ink); background: var(--paper); min-width: 0; }
+.pager a:hover { border-color: var(--gold); }
+.pager .k { font-size: 12px; color: var(--ink-2); }
+.pager .t { font-weight: 600; font-size: 14px; }
+.pager .next { text-align: right; grid-column: 2; }
+
+@media (max-width: 900px) {
+  #menuBtn { display: inline-flex; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: fixed; z-index: 25; top: calc(var(--bar) + env(safe-area-inset-top, 0px)); left: 0; width: min(88vw, 320px); transform: translateX(-102%); transition: transform .2s ease; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  body.menu-open .rail { transform: none; }
+  .doc h1 { font-size: 26px; }
+  .doc h2 { font-size: 20px; }
+  .brand .tick { display: none; }
+}
+@media (max-width: 600px) {
+  .doc table { font-size: 13px; }
+  .stack thead { display: none; }
+  .stack tr { display: grid; padding-block: 8px; border-bottom: 1px solid var(--rule); }
+  .stack td { display: flow-root; border: 0 !important; padding: 2px 12px; padding-inline-start: 6.5em; }
+  .stack td::before { content: attr(data-l); float: inline-start; width: 6em; margin-inline-start: -6em; color: var(--ink-2); font-family: var(--f-body); font-size: 12px; }
+  .stack td:empty { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .rail, .part > summary h3::before, .group > summary h4::before { transition: none; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <button class="icon-btn" id="menuBtn" type="button" aria-label="打开目录">☰ 目录</button>
+  <a class="brand" href="#home"><b>AI 安全学习站</b><span class="tick">Security for AI · AI for Security</span></a>
+  <span class="spacer"></span>
+  <button class="icon-btn" id="themeBtn" type="button" title="切换浅色 / 深色主题" aria-label="切换主题">☾</button>
+</header>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="章节目录">
+    <input class="search" id="q" type="search" placeholder="搜索章节，例如：提示注入、告警分诊、MCP" autocomplete="off">
+    <div class="results" id="results" hidden></div>
+    <div id="navGroups"></div>
+  </nav>
+  <main id="main"><article class="doc" id="view"><h1>AI 安全学习站</h1><p>正在加载目录……</p></article></main>
+</div>
+
+<script>
+{
+/* ---------- 数据：分部 → 分组 → 章节 ---------- */
+const PARTS = [
+  { id: 'base', name: '共同基础', groups: [
+    { id: 'f', name: 'F · 两条线都要先读', items: [
+      ['f00', 'F00', 'AI 安全全景：两条线怎么分', '区分“保护 AI 系统”和“用 AI 做安全”；资产、攻击者和主流框架（OWASP LLM Top 10、MITRE ATLAS、NIST AI RMF）。', ['两条线的边界与交叉点', 'AI 系统里有哪些资产：数据、模型、提示词、工具权限、用户', '主流框架一览与怎样对照使用'], []],
+      ['f01', 'F01', '给安全人员的大模型原理', 'token、上下文窗口、预训练与对齐、推理参数；为什么模型会执行文本里的指令。', ['从输入到输出：一次推理发生了什么', '训练、微调、对齐分别改变了什么', '指令与数据混在同一个通道：注入类问题的根源'], ['f00']],
+      ['f02', 'F02', 'LLM 应用架构：RAG、工具调用、Agent 与 MCP', '一条用户请求经过哪些组件，每一段的信任边界在哪里。', ['聊天应用、RAG、Agent 三种常见形态', '工具调用与 MCP 的数据流', '在架构图上画出信任边界'], ['f01']],
+      ['f03', 'F03', 'AI 系统威胁建模', '用数据流图和“攻击者能控制哪段文本”来找攻击面，并映射到 ATLAS 战术。', ['数据流图与信任边界', 'STRIDE 在 AI 系统上的用法', '把威胁映射到 OWASP 与 ATLAS 编号'], ['f02']],
+      ['f04', 'F04', '实验环境搭建', '准备 Python、本地模型和靶场仓库；管好 API 密钥；所有练习只在本地运行。', ['Python 环境与依赖', '本地模型（例如 Ollama）与云 API 的切换', '密钥管理与费用上限'], []],
+      ['f05', 'F05', '法律、伦理与授权边界', '红队测试的授权、负责任披露、模型服务条款与数据隐私。', ['什么算授权测试', '发现问题后怎样披露', '测试数据与个人信息的处理'], []],
+    ]},
+  ]},
+  { id: 's', name: 'Security for AI · AI 系统自身的安全', groups: [
+    { id: 's1', name: '入门 · 认识攻击面', items: [
+      ['s01', 'S01', '提示注入：直接注入与间接注入', '攻击者把指令藏进用户输入、网页、邮件或文档，让模型执行。', ['直接注入与间接注入的区别', '为什么过滤关键词挡不住', '最小权限与“把外部内容当数据”'], ['f02'], 'LLM01'],
+      ['s02', 'S02', '越狱与安全对齐的边界', '绕过模型安全策略的常见手法，以及对齐能做到什么、做不到什么。', ['角色扮演、编码、多轮诱导等手法分类', '对齐的作用与局限', '应用层不能只靠模型拒答'], ['s01'], 'LLM01'],
+      ['s03', 'S03', '敏感信息与系统提示词泄露', '模型把训练数据、上下文里的密钥或系统提示词说出来。', ['泄露的几种来源', '系统提示词不是安全边界', '密钥与个人信息不放进上下文'], ['s01'], 'LLM02 · LLM07'],
+      ['s04', 'S04', '不安全的输出处理', '应用把模型输出直接当代码、HTML、SQL 或命令执行。', ['模型输出等同于不可信用户输入', 'XSS、SQL 注入、命令注入的 AI 版本', '编码、参数化与沙箱'], ['s01'], 'LLM05'],
+      ['s05', 'S05', '过度代理：Agent 权限与工具滥用', 'Agent 拥有的权限、功能或自主度超过任务需要。', ['权限、功能、自主度三个维度', '高风险动作要人确认', '按任务发放短期权限'], ['s01', 'f02'], 'LLM06'],
+    ]},
+    { id: 's2', name: '进阶 · 数据、模型与生态', items: [
+      ['s06', 'S06', '数据投毒与模型后门', '在训练或微调数据里埋入触发器，让模型在特定输入下出错。', ['预训练、微调、RLHF 各阶段的投毒点', '后门的触发与检测', '数据来源登记与校验'], ['f01'], 'LLM04'],
+      ['s07', 'S07', 'RAG 与向量库安全', '知识库被投毒、检索结果越权、嵌入向量泄露原文。', ['文档投毒与间接注入', '按用户权限过滤检索结果', '嵌入反演与多租户隔离'], ['s01', 'f02'], 'LLM08'],
+      ['s08', 'S08', '模型与依赖供应链', '下载的权重、pickle 文件、第三方库和插件可能带恶意代码。', ['不安全的序列化格式与 safetensors', '模型仓库的来源校验', '模型扫描工具与 AI 物料清单'], ['f04'], 'LLM03'],
+      ['s09', 'S09', '模型窃取与隐私攻击', '通过大量查询复制模型，或推断某条数据是否在训练集里。', ['模型提取', '成员推断与训练数据抽取', '查询限速与差分隐私的取舍'], ['f01']],
+      ['s10', 'S10', '对抗样本与传统机器学习攻击', '用细微扰动让分类器、检测模型判断出错。', ['逃逸攻击与对抗样本', '对恶意软件、垃圾邮件检测模型的规避', '对抗训练与鲁棒性评估'], ['f01']],
+      ['s11', 'S11', 'MCP 与工具生态安全', '工具描述被投毒、工具被悄悄替换、代理人混淆。', ['工具描述里的隐藏指令', '工具上线后被改动', '工具权限与来源审核'], ['s05'], 'LLM06'],
+      ['s12', 'S12', '多 Agent 系统与记忆投毒', '一个 Agent 被攻破后影响其他 Agent；长期记忆被写入恶意内容。', ['Agent 之间的信任关系', '记忆写入与读取的校验', '把一个 Agent 的输出当外部输入'], ['s05', 's11']],
+      ['s13', 'S13', '资源耗尽、成本攻击与错误信息', '用长输入或循环调用拖垮服务、刷高费用；模型幻觉被当作事实使用。', ['无界消耗与“钱包拒绝服务”', '限额、超时与预算告警', '幻觉造成的安全后果与核实流程'], ['f02'], 'LLM09 · LLM10'],
+    ]},
+    { id: 's3', name: '实战 · 防御、评测与运营', items: [
+      ['s14', 'S14', '护栏与纵深防御', '输入输出过滤、权限隔离、沙箱和人在回路，一层挡不住就靠下一层。', ['护栏能挡什么、挡不了什么', '分层设计：模型、应用、权限、流程', '护栏本身的误拦与绕过'], ['s01', 's04', 's05']],
+      ['s15', 'S15', 'AI 红队方法与自动化评测', '计划、执行、记录一次 AI 红队测试，并用工具做回归评测。', ['红队测试计划与范围', '自动化工具（例如 garak、PyRIT、promptfoo）', '把发现变成回归测试集'], ['s14', 'f05']],
+      ['s16', 'S16', 'LLM 应用安全开发流程与上线门禁', '从需求到上线，每个阶段要做的安全动作和放行条件。', ['设计评审与威胁建模', '测试、评测与上线门禁', '模型或提示词变更后的复测'], ['f03', 's15']],
+      ['s17', 'S17', '运行时监控、日志与事件响应', '记录什么、怎样发现被注入或滥用、出事后怎样处置。', ['提示词、工具调用与输出的日志', '异常检测与告警规则', 'AI 事件响应 runbook'], ['s14']],
+      ['s18', 'S18', 'AI 治理与合规', 'NIST AI RMF、ISO/IEC 42001、欧盟 AI 法案、《生成式人工智能服务管理暂行办法》的要求怎样落到工程上。', ['风险分级与责任分工', '标准与法规的对照表', '模型卡、数据卡与审计证据'], ['f00']],
+      ['s19', 'S19', 'AI 安全事故案例库', '按攻击类型整理公开事故：根因、影响、教训和对应章节。', ['分类总表', '反复出现的模式', '复盘模板'], ['s01']],
+    ]},
+  ]},
+  { id: 'a', name: 'AI for Security · 用 AI 做安全', groups: [
+    { id: 'a1', name: '入门 · 认识能力边界', items: [
+      ['a01', 'A01', 'AI 能为安全做什么：能力与局限', '哪些安全任务适合交给大模型，哪些不适合；幻觉、上下文、成本与数据外泄风险。', ['适合与不适合的任务', '幻觉在安全场景里的代价', '把数据发给模型前要想清楚的事'], ['f01']],
+      ['a02', 'A02', '安全场景的提示词与结构化输出', '写出可复现的提示词，让模型按固定格式输出，方便程序校验。', ['角色、任务、约束、格式四要素', 'JSON 输出与字段校验', '少样本示例与评测集'], ['a01']],
+      ['a03', 'A03', '用 AI 读日志与告警分诊', '让模型总结告警、补充上下文、给出处置建议，人来做最后判断。', ['分诊流程里 AI 放在哪一步', '上下文补全：资产、身份、历史告警', '误判的代价与复核规则'], ['a02']],
+      ['a04', 'A04', '用 AI 检测钓鱼与社工', '用模型分析邮件、链接和对话，识别钓鱼与冒充。', ['特征工程与大模型判断的结合', '攻击者用来骗过模型的手法', '检测结果的置信度与人工复核'], ['a02']],
+    ]},
+    { id: 'a2', name: '进阶 · 嵌入安全工作流', items: [
+      ['a05', 'A05', 'AI 辅助代码审计与漏洞发现', '用模型读代码、找可疑点、写验证用例，并控制误报。', ['从小函数到整个仓库的读法', '与静态分析工具结合', '每个发现都要有可复现的验证'], ['a02']],
+      ['a06', 'A06', 'AI 辅助威胁情报', '采集、摘要、抽取 IOC，并映射到 ATT&CK 技术编号。', ['情报来源与可信度', 'IOC 抽取与校验', 'ATT&CK 映射的准确率'], ['a02']],
+      ['a07', 'A07', 'AI 辅助检测工程', '让模型起草 Sigma、YARA 或查询语句，再用样本回放验证。', ['从威胁描述到检测规则', '回放验证与误报调优', '规则版本管理'], ['a03', 'a06']],
+      ['a08', 'A08', '搭建安全知识库问答', '把 runbook、漏洞库和内部规范做成 RAG 问答，并守住权限。', ['文档切分与检索质量', '按身份过滤内容', '回答必须引用原文'], ['a02', 's07']],
+      ['a09', 'A09', 'AI 辅助恶意软件分析与逆向', '用模型解释反编译代码、还原混淆、写分析报告。', ['静态分析与动态分析里的用法', '样本隔离与数据外泄风险', '结论需要人工核对的地方'], ['a05']],
+      ['a10', 'A10', 'AI 辅助渗透测试与授权红队', '在授权范围内用 AI 做信息收集、利用验证和报告。', ['授权与范围控制', '自动化程度与人工确认', '报告与证据保全'], ['a05', 'f05']],
+    ]},
+    { id: 'a3', name: '实战 · 建成系统', items: [
+      ['a11', 'A11', '安全 Agent 设计：SOC Copilot 与自动化响应', '设计一个能查、能建议、关键动作要人确认的安全 Agent。', ['工具清单与权限分级', '人在回路的位置', '这个 Agent 自身也要按 S 线防护'], ['a03', 's05']],
+      ['a12', 'A12', '评估 AI 安全工具', '用基准集量出准确率、误报率、成本和速度，再决定是否上线。', ['建自己的评测集', '指标：精确率、召回率、每条告警成本', '与现有工具的对照试验'], ['a02']],
+      ['a13', 'A13', '数据隐私与部署选型', '本地模型还是云 API；按数据分级决定能发什么。', ['数据分级与发送规则', '本地部署、私有云、公有 API 的取舍', '供应商条款与日志保留'], ['a01']],
+      ['a14', 'A14', 'AI 驱动的攻击与防御', '深度伪造、AI 钓鱼、自动化漏洞利用：攻击者怎样用 AI，防守方怎样应对。', ['攻击者的 AI 工具链', '深度伪造与身份核验', '防守方的应对与演练'], ['a04']],
+      ['a15', 'A15', '从试点到生产：度量、成本与团队', '把 AI 安全项目做成可持续的能力：度量、预算、流程和人员。', ['试点的成功标准', '运营指标与成本', '团队技能与分工'], ['a12']],
+    ]},
+  ]},
+  { id: 'camp', name: 'AI 安全训练营 · 动手', groups: [
+    { id: 'p0', name: '训练营总览', items: [
+      ['p00', 'P00', '训练营路线：从零到能动手', '两条赛道、每一关的过关标准和交付物。', ['L1 与 L2 两条赛道', '每关的交付物', '时间计划（示例）'], []],
+    ]},
+    { id: 'p1', name: 'L1 · Security for AI 靶场', items: [
+      ['p01', 'P01', '靶场：攻破一个 RAG 客服机器人', '在本地搭一个带知识库的客服机器人，练习直接与间接注入，然后修好它。', ['搭建靶场', '找到 3 种注入路径', '修复并回归测试'], ['s01', 's07']],
+      ['p02', 'P02', '靶场：让 Agent 越权', '给一个带工具的 Agent 喂恶意网页，让它调用不该调用的工具；再收紧权限。', ['工具权限清单', '复现越权', '加人确认与权限隔离'], ['s05', 's11']],
+      ['p03', 'P03', '实操：扫描模型供应链', '下载并扫描模型文件和依赖，找出不安全的序列化与可疑来源。', ['扫描模型文件', '核对来源与哈希', '写一份 AI 物料清单'], ['s08']],
+      ['p04', 'P04', '实操：建一条红队评测流水线', '用开源工具对一个应用跑自动化评测，结果进 CI。', ['选测试集', '跑评测并读报告', '接入 CI 做回归'], ['s15']],
+    ]},
+    { id: 'p2', name: 'L2 · AI for Security 实战', items: [
+      ['p05', 'P05', '实战：告警分诊助手', '用合成告警数据做一个分诊助手，并量出它的准确率。', ['准备合成告警', '写提示词与输出格式', '用评测集打分'], ['a03', 'a12']],
+      ['p06', 'P06', '实战：AI 代码审计对照试验', '同一份带漏洞的代码，分别用人、工具、AI 审一遍，比较发现与误报。', ['准备靶场代码', '三种方式各审一遍', '对照表与结论'], ['a05']],
+      ['p07', 'P07', '实战：钓鱼邮件检测', '用公开或合成数据做一个钓鱼检测器，再尝试绕过它。', ['数据准备', '检测与评测', '对抗测试'], ['a04', 's10']],
+      ['p08', 'P08', '实战：检测规则生成与回放', '让模型从威胁报告起草检测规则，用日志样本回放验证。', ['从报告抽取行为', '起草规则', '回放与调优'], ['a07']],
+    ]},
+    { id: 'p3', name: '毕业项目', items: [
+      ['p09', 'P09', '毕业项目：一份完整的 AI 安全评估', '对一个 LLM 应用做威胁建模、红队测试和整改建议，并为一个安全 Agent 做防护设计。', ['威胁建模', '测试与发现报告', '整改路线图'], ['p01', 'p02', 'p05']],
+    ]},
+  ]},
+  { id: 'tpl', name: '模板', groups: [
+    { id: 't', name: 'T · 评估与自查', items: [
+      ['t01', 'T01', 'AI 系统威胁建模表', '数据流、信任边界、威胁、控制与 OWASP/ATLAS 编号，一张表记全。', [], ['f03']],
+      ['t02', 'T02', 'LLM 应用上线安全检查单', '上线前逐项核对：注入、输出处理、权限、日志、限额。', [], ['s16']],
+      ['t03', 'T03', 'AI 红队测试计划与报告', '范围、授权、测试用例、发现、复测。', [], ['s15']],
+      ['t04', 'T04', 'AI 安全工具评估表', '评测集、指标、成本、数据处理与供应商条款。', [], ['a12']],
+      ['t05', 'T05', 'AI 使用数据分级规则', '哪类数据可以发给哪类模型，需要谁批准。', [], ['a13']],
+    ]},
+  ]},
+];
+
+const SUBS = {
+  s: ['开场：一个真实场景', '1. 一句话理解', '2. 威胁模型：攻击者能控制什么', '3. 攻击机制', '4. 防御方法：从模型到流程', '5. 动手验证', '6. 真实案例', '7. 评估检查点', '8. 术语表', '9. 思考题'],
+  a: ['开场：一个真实场景', '1. 一句话理解', '2. 适合与不适合的场景', '3. 做法与工作流', '4. 局限与风险：幻觉、数据外泄、被注入', '5. 动手验证', '6. 效果怎样度量', '7. 落地检查点', '8. 术语表', '9. 思考题'],
+  base: ['开场', '1. 一句话理解', '2. 核心概念', '3. 和两条线的关系', '4. 动手验证', '5. 术语表', '6. 思考题'],
+  camp: ['1. 目标与过关标准', '2. 准备环境（从仓库根目录出发）', '3. 步骤', '4. 交付物', '5. 如果出错', '6. 复盘'],
+  tpl: ['1. 用途', '2. 怎样填写', '3. 模板', '4. 填写示例（示例数据）'],
+};
+
+/* ---------- 建索引 ---------- */
+const DOCS = {}, ORDER = ['home', 'paths', 'guide'];
+DOCS.home = { id: 'home', code: '', title: 'AI 安全学习手册' };
+DOCS.paths = { id: 'paths', code: '', title: '学习路线' };
+DOCS.guide = { id: 'guide', code: '', title: '写作规范' };
+PARTS.forEach(p => p.groups.forEach(g => g.items.forEach(([id, code, title, one, pts, pre, owasp]) => {
+  DOCS[id] = { id, code, title, one, pts, pre: pre || [], owasp: owasp || '', part: p, group: g };
+  ORDER.push(id);
+})));
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = s => document.querySelector(s);
+const ln = id => DOCS[id] ? `<a href="#${id}">${esc((DOCS[id].code ? DOCS[id].code + ' ' : '') + DOCS[id].title)}</a>` : '';
+
+/* ---------- 目录栏 ---------- */
+function renderNav() {
+  const top = `<div class="toplinks" style="margin-top:14px">${['home', 'paths', 'guide'].map(id => `<a class="navlink" href="#${id}" data-id="${id}">${esc(DOCS[id].title)}</a>`).join('')}</div>`;
+  $('#navGroups').innerHTML = top + PARTS.map(p => `<details class="part" open><summary><h3>${esc(p.name)}</h3></summary><div class="part-body">${p.groups.map(g => `<details class="group" data-g="${g.id}"><summary><h4>${esc(g.name)}<span class="gcount">${g.items.length}</span></h4></summary>${g.items.map(([id, code, title]) => `<a class="navlink" href="#${id}" data-id="${id}"><span class="code">${code}</span><span>${esc(title)}</span></a>`).join('')}</details>`).join('')}</div></details>`).join('');
+}
+function markNav(id) {
+  document.querySelectorAll('.navlink').forEach(a => { if (a.dataset.id === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const d = DOCS[id];
+  if (d && d.group) { const g = document.querySelector(`.group[data-g="${d.group.id}"]`); if (g) g.open = true; }
+}
+
+/* ---------- 页面 ---------- */
+function tableFor(g, line) {
+  const third = line === 's' ? '<th>OWASP LLM</th>' : '';
+  return `<div class="table-wrap"><table class="stack"><thead><tr><th>#</th><th>章节</th><th>你会学到</th>${third}</tr></thead><tbody>${g.items.map(([id, code, title, one, , , ow]) => `<tr><td class="c">${code}</td><td>${ln(id).replace(/>[A-Z]\d+[a-z]? /, '>')}</td><td>${esc(one)}</td>${line === 's' ? `<td class="c">${esc(ow || '—')}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+}
+function homeHtml() {
+  const P = id => PARTS.find(p => p.id === id);
+  const tiers = id => P(id).groups.map(g => `<div class="tier"><b>${esc(g.name.split(' · ')[0])}</b><span>${g.items.map(([i, c]) => `<a href="#${i}">${c}</a>`).join(' ')} · ${esc(g.name.split(' · ')[1] || '')}</span></div>`).join('');
+  const count = ORDER.length - 3;
+  return `<h1>AI 安全学习手册（Security for AI · AI for Security）</h1>
+<blockquote><p>目标：由浅入深，先看懂 AI 系统会在哪里出错，再学会用 AI 把安全工作做得更快更准；最后能以安全工程师的身份动手：做威胁建模、做红队测试、搭安全 Agent 并评估它。<br>形式：章节（文字 + 图）+ 本地靶场 + 评估模板。<br>风格：沿用 Web3 安全学习站的写作规范，80% 受控语言（短句、主动语态、一词一义），20% 比喻和案例。见 <a href="#guide">写作规范</a>。<br>姊妹篇：《Web3 安全学习手册》｜《CEX 交易所学习手册》（GitHub Pages 地址确定后在这里加链接）</p></blockquote>
+<blockquote class="warn"><p>⚠️ 这是框架版本：目录和每章的小节骨架已经排好，正文待写。共 ${count} 篇。</p></blockquote>
+<h2>1. 一张图看懂两条线</h2>
+<div class="lines">
+  <div class="line s"><h3>Security for AI</h3><p class="sub">保护 AI 系统本身：模型、数据、提示词、工具和 Agent</p>${tiers('s')}</div>
+  <div class="line a"><h3>AI for Security</h3><p class="sub">用 AI 做安全：分诊、审计、情报、检测和响应</p>${tiers('a')}</div>
+</div>
+<div class="base"><b>共同基础</b>：<a href="#f00">F00</a>–<a href="#f05">F05</a>，两条线开始前都先读。讲 AI 安全全景、大模型原理、应用架构、威胁建模、实验环境和授权边界。</div>
+<div class="camp"><b>训练营与模板</b>：<a href="#p00">P00</a>–<a href="#p09">P09</a> 是动手关卡，L1 练攻防 AI 系统，L2 练用 AI 做安全，最后做一个毕业项目；<a href="#t01">T01</a>–<a href="#t05">T05</a> 是评估模板。</div>
+<p>读图要点：</p>
+<ul>
+<li>两条线各分入门、进阶、实战三层。入门只需要共同基础。</li>
+<li>两条线会交叉：A 线搭出的安全 Agent 本身也是 AI 系统，要按 S 线防护（见 <a href="#a11">A11</a>、<a href="#s05">S05</a>）。</li>
+<li>S 线章节标出 OWASP LLM Top 10（2025 版）编号，方便和评估报告对照。</li>
+<li>局限：章节按主题划分，真实事故通常跨越多个章节。</li>
+</ul>
+<h2>2. 章节目录</h2>
+<h3>共同基础</h3>${tableFor(P('base').groups[0])}
+${['s', 'a'].map(id => `<h3>${esc(P(id).name)}</h3>${P(id).groups.map(g => `<p><strong>${esc(g.name)}</strong></p>${tableFor(g, id)}`).join('')}`).join('')}
+<h3>AI 安全训练营</h3>${P('camp').groups.map(g => `<p><strong>${esc(g.name)}</strong></p>${tableFor(g)}`).join('')}
+<h3>模板</h3>${tableFor(P('tpl').groups[0])}
+<h2>3. 怎样使用本站</h2>
+<ol><li>先读 <a href="#f00">F00</a>，再按 <a href="#paths">学习路线</a> 选一条线。</li><li>每章先读“一句话理解”和第一张图。</li><li>到训练营做对应关卡，只在本地环境里测试。</li><li>回到章节末尾的思考题，用实验结果回答。</li></ol>
+<blockquote class="warn"><p>⚠️ 警告：本站只用于学习防御。不要在未授权的模型、应用或系统上做任何测试。授权边界见 <a href="#f05">F05</a>。</p></blockquote>`;
+}
+function pathsHtml() {
+  const rows = [
+    ['刚入门，想全面了解', 'F00 → F01 → F02 → S01–S05 → A01–A04 → P00', '先建立全景，两条线各走入门层'],
+    ['做 AI 应用的开发者', 'F01 → F02 → F03 → S01–S08 → S13 → S14 → S16 → P01 → P02', '写出不容易被注入和越权的应用'],
+    ['安全工程师，想测 AI 系统', 'F00–F05 → S 线全部 → S15 → P01–P04 → T01–T03', '能做 AI 系统威胁建模与红队测试'],
+    ['SOC / 蓝队，想用 AI 提效', 'F00 → F01 → A01–A04 → A06 → A07 → A11 → A12 → P05 → P08', '把 AI 放进分诊和检测流程，并量出效果'],
+    ['安全负责人', 'F00 → F03 → S14 → S16 → S18 → A12 → A13 → A15 → T02 → T04 → T05', '定规则、选工具、管预算与合规'],
+  ];
+  return `<h1>学习路线</h1><p>按你的角色选一条。每条路线都从共同基础开始。</p><div class="table-wrap"><table class="stack"><thead><tr><th>你的角色</th><th>推荐路线</th><th>重点</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1].replace(/\b([FSAPT]\d\d)\b/g, m => DOCS[m.toLowerCase()] ? `<a href="#${m.toLowerCase()}">${m}</a>` : m)}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div><blockquote class="info"><p>💡 注意：路线里的范围（例如 S01–S05）表示按顺序读完这一段。</p></blockquote>`;
+}
+function guideHtml() {
+  const R = [['R1', '一句话只表达一个动作或一个事实'], ['R2', '操作步骤句 ≤ 20 字；描述句 ≤ 30 字'], ['R3', '用主动语态，主语明确'], ['R4', '步骤用编号列表，一步一个动作'], ['R5', '一个术语只用一个词，全文一致（例如始终写“提示注入”）'], ['R6', '首次出现的术语给出英文和一句定义'], ['R7', '不用模糊词：大概、一些、相关、等等'], ['R8', '条件写在前，结果写在后'], ['R9', '警告用 ⚠️ 警告，注意用 💡 注意'], ['R10', '示例数值标注“示例”；事故金额标注“约”和“事发时”']];
+  return `<h1>写作规范</h1><p>本站沿用 Web3 安全学习站的写作规范（ASD-STE100 中文化，80% 遵循）。目标：读者一次读懂，不需要回读。</p><div class="table-wrap"><table class="stack"><thead><tr><th>编号</th><th>规则</th></tr></thead><tbody>${R.map(r => `<tr><td class="c">${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>
+<h2>章节模板</h2><p>Security for AI 章节：${SUBS.s.join(' → ')}。</p><p>AI for Security 章节：${SUBS.a.join(' → ')}。</p><p>每章至少 1 个比方（🎯 打个比方，并写出局限）、2–3 道思考题；检查项编号全书唯一，例如 <code>PI-1</code>（提示注入）、<code>AG-1</code>（Agent 权限）。</p>
+<h2>事实规则</h2><ul><li>区分三层：公开事实 / 业界通用做法 / 本站示例。</li><li>模型能力、框架版本和法规会变化，写“截至某年公开资料”，并给出处类型。</li><li>每个案例单独查找并核对公开来源。</li></ul>`;
+}
+function chapterHtml(d) {
+  const kind = d.part.id === 's' || d.part.id === 'a' ? d.part.id : d.part.id;
+  const subs = SUBS[kind] || SUBS.base;
+  const lineName = { s: 'Security for AI', a: 'AI for Security', base: '共同基础', camp: '训练营', tpl: '模板' }[d.part.id];
+  return `<div class="eyebrow">${d.code}<span class="chip">${esc(lineName)} · ${esc(d.group.name.split(' · ')[0])}</span>${d.owasp ? `<span class="chip">OWASP ${esc(d.owasp)}</span>` : ''}<span class="chip todo">骨架 · 正文待写</span></div>
+<h1>${esc(d.code + ' ' + d.title)}</h1>
+<blockquote><p>${esc(d.one)}</p>${d.pts.length ? `<p>本章要点：</p><ol>${d.pts.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}<p>前置章节：${d.pre.length ? d.pre.map(ln).join('、') : '无'}。</p></blockquote>
+${subs.map((s, i) => `<h2>${esc(s)}</h2><p class="stub">${i === 1 && d.pts.length ? '本节待写。会覆盖：' + d.pts.map(esc).join('；') + '。' : '本节待写。'}</p>`).join('')}`;
+}
+function pager(id) {
+  const i = ORDER.indexOf(id), p = ORDER[i - 1], n = ORDER[i + 1];
+  const t = x => esc((DOCS[x].code ? DOCS[x].code + ' ' : '') + DOCS[x].title);
+  return `<nav class="pager">${p ? `<a href="#${p}"><span class="k">上一篇</span><span class="t">${t(p)}</span></a>` : ''}${n ? `<a class="next" href="#${n}"><span class="k">下一篇</span><span class="t">${t(n)}</span></a>` : ''}</nav>`;
+}
+function route() {
+  let id = (location.hash || '#home').slice(1);
+  if (!DOCS[id]) id = 'home';
+  const d = DOCS[id];
+  $('#view').innerHTML = (id === 'home' ? homeHtml() : id === 'paths' ? pathsHtml() : id === 'guide' ? guideHtml() : chapterHtml(d)) + pager(id);
+  document.title = id === 'home' ? 'AI 安全学习站' : `${d.code ? d.code + ' ' : ''}${d.title} · AI 安全学习站`;
+  markNav(id);
+  document.body.classList.remove('menu-open');
+  window.scrollTo(0, 0);
+  labelCells();
+}
+function labelCells() {
+  document.querySelectorAll('.stack').forEach(t => { const h = [...t.querySelectorAll('thead th')].map(x => x.textContent); t.querySelectorAll('tbody tr').forEach(r => [...r.cells].forEach((c, i) => c.dataset.l = h[i] || '')); });
+}
+
+/* ---------- 搜索 ---------- */
+function search(q) {
+  const box = $('#results'); q = q.trim().toLowerCase();
+  if (!q) { box.hidden = true; $('#navGroups').hidden = false; return; }
+  const hits = ORDER.map(id => DOCS[id]).filter(d => [d.code, d.title, d.one || '', ...(d.pts || []), d.owasp || ''].join(' ').toLowerCase().includes(q)).slice(0, 30);
+  box.innerHTML = hits.length ? hits.map(d => `<a class="result" href="#${d.id}"><b>${esc((d.code ? d.code + ' ' : '') + d.title)}</b><span>${esc(d.one || '')}</span></a>`).join('') : '<div class="result"><span>没有匹配的章节。换一个关键词。</span></div>';
+  box.hidden = false; $('#navGroups').hidden = true;
+}
+
+/* ---------- 主题 ---------- */
+function setTheme(t) { document.documentElement.dataset.theme = t; $('#themeBtn').textContent = t === 'dark' ? '☀' : '☾'; try { localStorage.setItem('aisec-theme', t); } catch (e) {} }
+let saved = null; try { saved = localStorage.getItem('aisec-theme'); } catch (e) {}
+if (saved) setTheme(saved);
+$('#themeBtn').addEventListener('click', () => { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; setTheme(dark ? 'light' : 'dark'); });
+$('#menuBtn').addEventListener('click', () => document.body.classList.toggle('menu-open'));
+$('#q').addEventListener('input', e => search(e.target.value));
+$('#results').addEventListener('click', () => { $('#q').value = ''; search(''); });
+window.addEventListener('hashchange', route);
+renderNav();
+route();
+}
+</script>
+</body>
+</html>
