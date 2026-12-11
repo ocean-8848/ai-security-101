@@ -296,7 +296,7 @@ function homeHtml() {
   const tiers = id => P(id).groups.map(g => `<div class="tier"><b>${esc(g.name.split(' · ')[0])}</b><span>${g.items.map(([i, c]) => `<a href="#${i}">${c}</a>`).join(' ')} · ${esc(g.name.split(' · ')[1] || '')}</span></div>`).join('');
   const count = ORDER.length - 3;
   return `<h1>AI 安全学习手册（Security for AI · AI for Security）</h1>
-<blockquote><p>目标：由浅入深，先看懂 AI 系统会在哪里出错，再学会用 AI 把安全工作做得更快更准；最后能以安全工程师的身份动手：做威胁建模、做红队测试、搭安全 Agent 并评估它。<br>形式：章节（文字 + 图）+ 本地靶场 + 评估模板。<br>风格：沿用 Web3 安全学习站的写作规范，80% 受控语言（短句、主动语态、一词一义），20% 比喻和案例。见 <a href="#guide">写作规范</a>。<br>姊妹篇：《Web3 安全学习手册》｜《CEX 交易所学习手册》（GitHub Pages 地址确定后在这里加链接）</p></blockquote>
+<blockquote><p>目标：由浅入深，先看懂 AI 系统会在哪里出错，再学会用 AI 把安全工作做得更快更准；最后能以安全工程师的身份动手：做威胁建模、做红队测试、搭安全 Agent 并评估它。<br>形式：章节（文字 + 图）+ 本地靶场 + 评估模板。<br>风格：沿用 Web3 安全学习站的写作规范，80% 受控语言（短句、主动语态、一词一义），20% 比喻和案例。见 <a href="#guide">写作规范</a>。<br>姊妹篇：<a href="https://ocean-8848.github.io/web3-security-101/" target="_blank" rel="noopener">《Web3 安全学习手册》</a>｜<a href="https://ocean-8848.github.io/web3-CEX-101/" target="_blank" rel="noopener">《CEX 交易所学习手册》</a></p></blockquote>
 <blockquote class="warn"><p>⚠️ 这是框架版本：目录和每章的小节骨架已经排好，正文待写。共 ${count} 篇。</p></blockquote>
 <h2>1. 一张图看懂两条线</h2>
 <div class="lines">
