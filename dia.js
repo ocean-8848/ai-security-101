@@ -22,7 +22,7 @@ document.body.insertAdjacentHTML('beforeend', (K ? K.iconSheet() : '') + `<div c
 </div>`);
 function diaHash(t) { let h = 5381; for (const ch of t.replace(/[ \t\r\n\u3000]/g, '')) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); }
 
-// ---------- 实物图：{ layout: 'story' | 'pair' | 'columns' | 'row', … }，物件写名字或 [名字, 参数…] ----------
+// ---------- 实物图：{ layout: 'story' | 'pair' | 'columns' | 'lanes' | 'row', … }，物件写名字或 [名字, 参数…] ----------
 const WRAPS = new Set(['dome', 'tank', 'glassed', 'noEntry', 'okay', 'beside', 'laptop']);
 const colour = c => ({ red: K.RED, green: K.GREEN, blue: K.BLUE, gold: K.GOLD, ink: K.INK }[c] || c);
 function art(a) {
@@ -41,6 +41,10 @@ function picSvg(s) {
   if (s.layout === 'story') f = K.story(alt, steps(s.steps), s.links, s.fixes.map(([n, ...c]) => [n, ...cell(c)]), s.title);
   else if (s.layout === 'pair') f = K.pair(alt, [s.bad[0], steps(s.bad[1]), s.bad[2]], [s.good[0], steps(s.good[1]), s.good[2]]);
   else if (s.layout === 'columns') f = K.columns(alt, s.cols.map(([a, t, bad, good]) => [art(a), t, cell(bad), cell(good)]), s.end);
+  else if (s.layout === 'lanes') {   // 几条路各画一排：[标题, 站点, 箭头上的字, 颜色]
+    const L = s.lanes.map(([t, st, links, c]) => [t, steps(st), links, colour(c || 'red')]), S = Math.max(...L.map(l => K.room(l[1]))) + 40, H = S + 112;
+    f = [K.W, L.length * H, alt, L.map(([t, st, links, c], i) => K.at(0, i * H, K.head(32, t, c) + K.accent(c, K.row(S, st, links, s.number === true)))).join('')];
+  }
   else if (s.layout === 'row') { const st = steps(s.steps), S = K.room(st); f = [K.W, S + 118, alt, K.row(S, st, s.links, s.number !== false)]; }
   else throw new Error('没有这个版式：' + s.layout);
   return K.svg('pic' + (++picSeq), f[0], f[1], esc(f[2]), f[3]);
