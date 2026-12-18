@@ -39,3 +39,5 @@
 .viewer-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .viewer-stage svg { display: block; max-width: none !important; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
 @media (max-width: 600px) { .viewer-hint { display: none; } .viewer-bar .vt { flex-basis: 100%; } }
+/* 编号换成名称后的引用：悬停能看到原编号 */
+.fw-ref { border-bottom: 1px dotted var(--ink-2); cursor: help; }
