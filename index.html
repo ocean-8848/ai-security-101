@@ -160,6 +160,7 @@ blockquote.analogy { background: var(--gold-soft); }
 }
 @media (prefers-reduced-motion: reduce) { .rail, .part > summary h3::before, .group > summary h4::before { transition: none; } }
 </style>
+<link rel="stylesheet" href="dia.css">
 </head>
 <body>
 <header class="bar">
@@ -176,6 +177,8 @@ blockquote.analogy { background: var(--gold-soft); }
   </nav>
   <main id="main"><article class="doc" id="view"><h1>AI 安全学习站</h1><p>正在加载目录……</p></article><aside class="toc" id="toc" aria-label="本页目录"></aside><button class="icon-btn" id="tocBtn" type="button" aria-controls="toc" aria-expanded="false">≡ 本页目录</button></main>
 </div>
+<script src="dia-data.js"></script>
+<script src="dia.js"></script>
 
 <script>
 {
@@ -31115,6 +31118,7 @@ function route() {
   const t = anchor && document.getElementById(anchor);
   if (t) t.scrollIntoView(); else window.scrollTo(0, 0);
   labelCells();
+  if (window.renderDias) window.renderDias();
   spyToc();
 }
 /* ---------- 本页悬浮目录 ---------- */
@@ -31154,7 +31158,7 @@ function search(q) {
 }
 
 /* ---------- 主题 ---------- */
-function setTheme(t) { document.documentElement.dataset.theme = t; $('#themeBtn').textContent = t === 'dark' ? '☀' : '☾'; try { localStorage.setItem('aisec-theme', t); } catch (e) {} }
+function setTheme(t) { document.documentElement.dataset.theme = t; $('#themeBtn').textContent = t === 'dark' ? '☀' : '☾'; try { localStorage.setItem('aisec-theme', t); } catch (e) {} if (window.redrawMermaid) window.redrawMermaid(); }
 let saved = null; try { saved = localStorage.getItem('aisec-theme'); } catch (e) {}
 if (saved) setTheme(saved);
 $('#themeBtn').addEventListener('click', () => { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; setTheme(dark ? 'light' : 'dark'); });
