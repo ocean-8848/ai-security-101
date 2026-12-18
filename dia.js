@@ -1,206 +1,293 @@
 (() => {
-/* 示意图：Mermaid 与等距（isometric）SVG，点击放大。由 index.html 在每次换页后调用 window.renderDias()。 */
-/* 图的定义在 dia-data.js（window.DIA_DATA）里，键是原 ASCII 图去掉空白后的哈希；
+/* 示意图：结构图用 Mermaid，实物图用 dia-kit.js 的等距物件；点击后全屏查看，可平移和缩放。
+   画法与配色跟 AI-Development-Security-Solution 的《编写规范》第 6 节一致。由 index.html 在每次换页后调用 window.renderDias()。
+   图的定义在 dia-data.js（window.DIA_DATA）里，键是原 ASCII 图去掉空白后的哈希；
    正文里的 <pre> 文字版保留为数据源和兜底：哈希对不上或渲染失败时照常显示文字版。 */
 const MERMAID_SRC = ['https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js', 'https://unpkg.com/mermaid@11.17.2/dist/mermaid.min.js'];
-const DIA = window.DIA_DATA || {};
+const DIA = window.DIA_DATA || {}, K = window.DIAKIT;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-document.body.insertAdjacentHTML('beforeend', `<div id="zoomBox" role="dialog" aria-modal="true" aria-label="放大查看示意图" hidden>
-  <div class="zoom-bar"><span class="cap" id="zoomCap"></span><button class="icon-btn" id="zoomOut" type="button" aria-label="缩小">−</button><span id="zoomPct">100%</span><button class="icon-btn" id="zoomIn" type="button" aria-label="放大">＋</button><button class="icon-btn" id="zoomFit" type="button">适应屏幕</button><button class="icon-btn" id="zoomClose" type="button" aria-label="关闭">✕ 关闭</button></div>
-  <div id="zoomStage"></div>
+document.body.insertAdjacentHTML('beforeend', (K ? K.iconSheet() : '') + `<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+  <div class="viewer-bar">
+    <span class="vt" id="viewerTitle">示意图</span>
+    <button class="vbtn" id="vOut" type="button" aria-label="缩小">−</button>
+    <span class="zoomv" id="vZoom">100%</span>
+    <button class="vbtn" id="vIn" type="button" aria-label="放大">+</button>
+    <button class="vbtn" id="v100" type="button">1:1</button>
+    <button class="vbtn vfit" id="vFit" type="button">适应屏幕</button>
+    <button class="vbtn vclose" id="vClose" type="button" aria-label="关闭">✕ 关闭</button>
+    <span class="viewer-hint">拖拽或滚轮平移 · Ctrl+滚轮 / 双指捏合 / + − 缩放 · 双击放大 · 0 适应屏幕 · Esc 关闭</span>
+  </div>
+  <div class="viewer-port fig" id="viewerPort"><div class="viewer-stage" id="viewerStage"></div></div>
 </div>`);
 function diaHash(t) { let h = 5381; for (const ch of t.replace(/[ \t\r\n\u3000]/g, '')) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); }
 
-const ISO_KINDS = {
-  user: ['用户 / 入口', '--ink-2', '--tint'], app: ['应用 / Agent', '--info', '--info-soft'], model: ['模型', '--buy', '--buy-soft'],
-  data: ['数据 / 存储', '--warn', '--warn-soft'], ctl: ['安全控制点', '--gold', '--gold-soft'], ext: ['外部 / 不可信', '--sell', '--sell-soft'],
-  tool: ['工具 / 系统', '--ink-2', '--paper'],
-};
-const txtW = (s, px) => [...s].reduce((w, c) => w + (c.charCodeAt(0) > 0x2e7f ? 1 : 0.56), 0) * px;
-function wrapTxt(s, max) {
-  const out = [];
-  String(s).split('|').forEach(seg => {
-    let line = '', w = 0;
-    for (const c of seg) { const cw = c.charCodeAt(0) > 0x2e7f ? 1 : 0.56; if (w + cw > max && line) { out.push(line); line = ''; w = 0; } line += c; w += cw; }
-    out.push(line);
-  });
-  return out;
+// ---------- 实物图：{ layout: 'story' | 'pair' | 'columns' | 'row', … }，物件写名字或 [名字, 参数…] ----------
+const WRAPS = new Set(['dome', 'tank', 'glassed', 'noEntry', 'okay', 'beside', 'laptop']);
+const colour = c => ({ red: K.RED, green: K.GREEN, blue: K.BLUE, gold: K.GOLD, ink: K.INK }[c] || c);
+function art(a) {
+  if (typeof a === 'string') { if (typeof K[a] !== 'function') throw new Error('没有这个物件：' + a); return K[a](); }
+  const [name, ...args] = a;
+  if (typeof K[name] !== 'function') throw new Error('没有这个物件：' + name);
+  return K[name](...args.map(v => WRAPS.has(name) && (Array.isArray(v) || (typeof v === 'string' && typeof K[v] === 'function')) ? art(v)
+    : v && typeof v === 'object' && !Array.isArray(v) && v.tone ? { ...v, tone: colour(v.tone) } : v));
 }
-function isoSvg(spec) {
-  const kv = k => { const d = ISO_KINDS[k] || ISO_KINDS.tool; return `--c:var(${d[1]});--cs:var(${d[2]})`; };
-  const used = new Set();
-  let body = '', minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
-  const ext = (x, y) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); };
-  const text = (x, y, lines, o = {}) => {
-    const px = o.px || 12.5, lh = px * 1.4, anchor = o.anchor || 'middle';
-    lines.forEach((l, i) => { const w = txtW(l, px); const x0 = anchor === 'middle' ? x - w / 2 : x; ext(x0 - 4, y + i * lh - px); ext(x0 + w + 4, y + i * lh + 5); });
-    return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${px}"${o.bold ? ' font-weight="700"' : ''}${o.fill ? ` fill="${o.fill}"` : ''} class="iso-t">${lines.map((l, i) => `<tspan x="${x}" dy="${i ? lh : 0}">${esc(l)}</tspan>`).join('')}</text>`;
-  };
-  const pts = a => a.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-  if (spec.type === 'stack') {
-    const W = 150, Hh = 62, T = 16, cx = 176, tx = 372;
-    let y = 78; const rows = [];
-    spec.layers.forEach(L => { const lines = wrapTxt(L.text || '', 27); const h = Math.max(72, 26 + lines.length * 17.5 + 12); rows.push({ L, lines, cy: y }); y += h; });
-    for (let i = rows.length - 1; i >= 0; i--) {
-      const { L, lines, cy } = rows[i]; used.add(L.kind || 'tool');
-      const top = [[cx, cy - Hh], [cx + W, cy], [cx, cy + Hh], [cx - W, cy]];
-      body += `<g style="${kv(L.kind)}"><polygon points="${pts([[cx - W, cy], [cx, cy + Hh], [cx, cy + Hh + T], [cx - W, cy + T]])}" fill="var(--c)" fill-opacity=".55" stroke="var(--c)"/><polygon points="${pts([[cx + W, cy], [cx, cy + Hh], [cx, cy + Hh + T], [cx + W, cy + T]])}" fill="var(--c)" fill-opacity=".8" stroke="var(--c)"/><polygon points="${pts(top)}" fill="var(--cs)" stroke="var(--c)"/><path d="M${cx + W} ${cy} H${tx - 10}" stroke="var(--c)" stroke-dasharray="3 3" fill="none"/><circle cx="${cx + W}" cy="${cy}" r="3" fill="var(--c)"/></g>`;
-      ext(cx - W - 2, cy - Hh - 2); ext(cx + W, cy + Hh + T + 2);
-    }
-    rows.forEach(({ L, lines, cy }) => { body += text(tx, cy - 4, [L.label], { anchor: 'start', px: 14, bold: true }) + (lines[0] ? text(tx, cy + 15, lines, { anchor: 'start', fill: 'var(--ink-2)' }) : ''); });
-    if (spec.flow === 'down' || spec.flow === 'up') {
-      const x = cx - W - 22, y0 = rows[0].cy, y1 = rows[rows.length - 1].cy, d = spec.flow === 'down' ? 1 : -1, tip = d > 0 ? y1 : y0;
-      body += `<path d="M${x} ${y0} V${y1}" stroke="var(--ink-2)" stroke-width="1.5" fill="none"/><polygon points="${pts([[x, tip + 9 * d], [x - 5, tip], [x + 5, tip]])}" fill="var(--ink-2)"/>`;
-      if (spec.flowLabel) body += `<text transform="translate(${x - 10} ${(y0 + y1) / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--ink-2)" class="iso-t">${esc(spec.flowLabel)}</text>`;
-      ext(x - 26, y0 - 4);
-    }
-  } else {
-    const A = 150, B = 87, S = 0.15, CH = 40;
-    const P = (x, y, z = 0) => [(x - y) * A, (x + y) * B - z];
-    const N = {}; (spec.nodes || []).forEach(n => N[n.id] = n);
-    (spec.zones || []).forEach(z => {
-      const x0 = z.x - 0.5, y0 = z.y - 0.5, x1 = x0 + z.w, y1 = y0 + z.h, c = [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)];
-      c.forEach(p => ext(p[0], p[1]));
-      body += `<g style="${kv(z.kind || 'tool')}"><polygon points="${pts(c)}" fill="var(--c)" fill-opacity=".07" stroke="var(--c)" stroke-dasharray="6 4"/></g>` + text(c[0][0], c[0][1] - 8, [z.label || ''], { px: 12, bold: true, fill: 'var(--ink-2)' });
-    });
-    let labels = '';
-    (spec.edges || []).forEach(e => {
-      const a = N[e.from], b = N[e.to]; if (!a || !b) return;
-      let g = [[a.x, a.y]];
-      if (a.x !== b.x && a.y !== b.y) g.push(e.via === 'y' ? [a.x, b.y] : [b.x, a.y]);
-      g.push([b.x, b.y]);
-      const trim = (p, q, d) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [p[0] + (q[0] - p[0]) / L * d, p[1] + (q[1] - p[1]) / L * d]; };
-      const gap = S + 0.13; g[0] = trim(g[0], g[1], gap); g[g.length - 1] = trim(g[g.length - 1], g[g.length - 2], gap + 0.04);
-      const s = g.map(p => P(p[0], p[1]));
-      s.forEach(p => ext(p[0], p[1]));
-      const col = e.kind === 'ext' ? 'var(--sell)' : e.kind === 'ctl' ? 'var(--gold)' : 'var(--ink-2)';
-      const head = (tip, from) => { const dx = tip[0] - from[0], dy = tip[1] - from[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L; return `<polygon points="${pts([[tip[0] + ux * 4, tip[1] + uy * 4], [tip[0] - ux * 8 - uy * 5, tip[1] - uy * 8 + ux * 5], [tip[0] - ux * 8 + uy * 5, tip[1] - uy * 8 - ux * 5]])}" fill="${col}"/>`; };
-      body += `<polyline points="${pts(s)}" fill="none" stroke="${col}" stroke-width="1.6"${e.dash ? ' stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>` + head(s[s.length - 1], s[s.length - 2]) + (e.both ? head(s[0], s[1]) : '');
-      if (e.label) {
-        let bi = 0, bl = 0; for (let i = 0; i < s.length - 1; i++) { const l = Math.hypot(s[i + 1][0] - s[i][0], s[i + 1][1] - s[i][1]); if (l > bl) { bl = l; bi = i; } }
-        labels += text((s[bi][0] + s[bi + 1][0]) / 2, (s[bi][1] + s[bi + 1][1]) / 2 - 7, wrapTxt(e.label, 10), { px: 11.5, fill: e.kind === 'ext' ? 'var(--sell)' : 'var(--ink)' });
-      }
-    });
-    [...(spec.nodes || [])].sort((p, q) => (p.x + p.y) - (q.x + q.y)).forEach(n => {
-      used.add(n.kind || 'tool');
-      const h = n.kind === 'user' ? 16 : CH, x = n.x, y = n.y;
-      const b = [P(x - S, y - S), P(x + S, y - S), P(x + S, y + S), P(x - S, y + S)], t = b.map(p => [p[0], p[1] - h]);
-      ext(b[3][0] - 2, t[0][1] - 2); ext(b[1][0] + 2, b[2][1] + 2);
-      let shape;
-      if (n.kind === 'data') {
-        const c = P(x, y), rx = S * 2 * A * 0.72, ry = rx * B / A;
-        shape = `<path d="M${c[0] - rx} ${c[1] - h} V${c[1]} A${rx} ${ry} 0 0 0 ${c[0] + rx} ${c[1]} V${c[1] - h}" fill="var(--c)" fill-opacity=".7" stroke="var(--c)"/><ellipse cx="${c[0]}" cy="${c[1] - h}" rx="${rx}" ry="${ry}" fill="var(--cs)" stroke="var(--c)"/>`;
-      } else {
-        shape = `<polygon points="${pts([t[3], t[2], b[2], b[3]])}" fill="var(--c)" fill-opacity=".55" stroke="var(--c)"/><polygon points="${pts([t[1], t[2], b[2], b[1]])}" fill="var(--c)" fill-opacity=".8" stroke="var(--c)"/><polygon points="${pts(t)}" fill="var(--cs)" stroke="var(--c)"/>`;
-      }
-      body += `<g style="${kv(n.kind)}" stroke-linejoin="round">${shape}</g>`;
-      const lines = wrapTxt(n.label || "", 11);
-      labels += text(b[2][0], b[2][1] + 17, lines.slice(0, 1), { bold: true }) + (lines.length > 1 ? text(b[2][0], b[2][1] + 17 + 17, lines.slice(1), { px: 11.5, fill: 'var(--ink-2)' }) : '');
-    });
-    body += labels;
-  }
-  /* 图例 */
-  const ks = Object.keys(ISO_KINDS).filter(k => used.has(k));
-  let lx = minX + 4; const ly = maxY + 30; let legend = '';
-  if (ks.length > 1) ks.forEach(k => { const d = ISO_KINDS[k]; legend += `<rect x="${lx}" y="${ly - 10}" width="12" height="12" rx="2" fill="var(${d[2]})" stroke="var(${d[1]})"/><text x="${lx + 17}" y="${ly}" font-size="11.5" fill="var(--ink-2)" class="iso-t">${d[0]}</text>`; lx += 17 + txtW(d[0], 11.5) + 16; });
-  if (legend) { ext(lx, ly + 8); }
-  const pad = 14, vw = maxX - minX + pad * 2, vh = maxY - minY + pad * 2;
-  /* var() 不能写在 SVG 表现属性里，统一挪进 style */
-  body = (body + legend).replace(/<(\w+)((?:\s[\w-]+="[^"]*")*)\s*(\/?)>/g, (m, tag, attrs, sl) => { let st = ''; attrs = attrs.replace(/\s(fill|stroke)="(var\([^"]*\))"/g, (x, k, val) => { st += k + ':' + val + ';'; return ''; }); return st ? `<${tag}${attrs} style="${st}"${sl}>` : m; }); legend = '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(minX - pad).toFixed(0)} ${(minY - pad).toFixed(0)} ${vw.toFixed(0)} ${vh.toFixed(0)}" width="${vw.toFixed(0)}" role="img" class="iso">${body}${legend}</svg>`;
+const steps = list => list.map(p => ({ ...p, art: art(p.art), c: p.c && colour(p.c), k: p.k ? colour(p.k) : undefined }));
+const cell = c => [art(c[0]), ...c.slice(1)];
+let picSeq = 0;
+function picSvg(s) {
+  const alt = s.alt || '';
+  let f;
+  if (s.layout === 'story') f = K.story(alt, steps(s.steps), s.links, s.fixes.map(([n, ...c]) => [n, ...cell(c)]), s.title);
+  else if (s.layout === 'pair') f = K.pair(alt, [s.bad[0], steps(s.bad[1]), s.bad[2]], [s.good[0], steps(s.good[1]), s.good[2]]);
+  else if (s.layout === 'columns') f = K.columns(alt, s.cols.map(([a, t, bad, good]) => [art(a), t, cell(bad), cell(good)]), s.end);
+  else if (s.layout === 'row') { const st = steps(s.steps), S = K.room(st); f = [K.W, S + 118, alt, K.row(S, st, s.links, s.number !== false)]; }
+  else throw new Error('没有这个版式：' + s.layout);
+  return K.svg('pic' + (++picSeq), f[0], f[1], esc(f[2]), f[3]);
 }
 
-let mermaidLoad = null;
+// ---------- Mermaid：图源写固定的浅色色值，画好后换成 dia-kit.js 的 CSS 变量，所以切换主题时不用重画 ----------
+const MMD_VAR = {
+  '#fffefb': 'panel', '#b99a6b': 'pe', '#2d2a26': 'ink', '#5b6370': 'soft', '#fbf7ef': 'bg1', '#f6efe1': 'band', '#d9c9a8': 'rule', '#fefefe': 'bg1',
+  '#f8edcc': 'goldT', '#b38300': 'gold', '#e3ebf9': 'sigT', '#2f66c9': 'sig', '#ece6f8': 'violT', '#6b4fbb': 'viol', '#fbead0': 'oraT', '#b65f00': 'ora', '#dcf2e7': 'fixT', '#0e8f63': 'fix', '#fae1e5': 'riskT', '#c93246': 'risk',
+};
+const toHex = (r, g, b) => '#' + [r, g, b].map(v => (+v).toString(16).padStart(2, '0')).join('');
+const followTheme = svg => svg.replace(/#[0-9a-f]{6}\b|rgb\((\d+), ?(\d+), ?(\d+)\)/gi, (m, r, g, b) => { const v = MMD_VAR[r === undefined ? m.toLowerCase() : toHex(r, g, b)]; return v ? `var(--g-${v})` : m; });
+const MMD_BG = '#fbf7ef', MMD_INK = '#2d2a26';
+// 每张流程图都可以直接用的类：bad 控制失效点（红），ctl 控制点（绿）；gov / usr / sec / run 是四种层底色，grp 是层内分组。
+const CLASSES = `
+classDef bad fill:#fae1e5,stroke:#c93246,color:#2d2a26
+classDef ctl fill:#dcf2e7,stroke:#0e8f63,color:#2d2a26
+classDef gov fill:#f8edcc,stroke:#b38300,color:#2d2a26
+classDef usr fill:#e3ebf9,stroke:#2f66c9,color:#2d2a26
+classDef sec fill:#ece6f8,stroke:#6b4fbb,color:#2d2a26
+classDef run fill:#fbead0,stroke:#b65f00,color:#2d2a26
+classDef grp fill:#fffefb,stroke:#b99a6b,stroke-dasharray:4 3,color:#2d2a26`;
+let mermaidLoad = null, mmdReady = false, diaSeq = 0, diaGen = 0;
 function loadMermaid() {
   if (window.mermaid) return Promise.resolve();
   if (!mermaidLoad) mermaidLoad = MERMAID_SRC.reduce((p, src) => p.catch(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => window.mermaid ? ok() : no(); s.onerror = no; document.head.appendChild(s); })), Promise.reject()).catch(e => { mermaidLoad = null; throw e; });
   return mermaidLoad;
 }
-function mermaidInit() {
-  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
-  const dark = cs.colorScheme.trim() === 'dark';
+function initMermaid() {
+  if (mmdReady) return;
+  mmdReady = true;
   window.mermaid.initialize({
-    startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: v('--f-body'),
-    flowchart: { htmlLabels: true, curve: 'basis', nodeSpacing: 36, rankSpacing: 44, padding: 10, useMaxWidth: true },
-    sequence: { useMaxWidth: true, mirrorActors: false, actorMargin: 36, messageMargin: 34 },
+    startOnLoad: false, securityLevel: 'strict', theme: 'base',
+    fontFamily: '-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif',
+    flowchart: { curve: 'basis', padding: 14, nodeSpacing: 34, rankSpacing: 46 },
+    sequence: { actorMargin: 16, width: 128, messageMargin: 30, messageFontSize: 15, actorFontSize: 15, noteFontSize: 14, mirrorActors: false },
+    gantt: { leftPadding: 150, barHeight: 18, fontSize: 12, sectionFontSize: 13 },
     themeVariables: {
-      darkMode: dark, background: v('--paper'), fontSize: '14px', primaryColor: v('--tint'), primaryTextColor: v('--ink'), primaryBorderColor: v('--ink-2'),
-      secondaryColor: v('--info-soft'), tertiaryColor: v('--ground'), lineColor: v('--ink-2'), textColor: v('--ink'), mainBkg: v('--tint'), nodeBorder: v('--ink-2'),
-      clusterBkg: v('--ground'), clusterBorder: v('--rule'), titleColor: v('--ink'), edgeLabelBackground: v('--paper'),
-      actorBkg: v('--tint'), actorBorder: v('--ink-2'), actorTextColor: v('--ink'), actorLineColor: v('--ink-2'), signalColor: v('--ink'), signalTextColor: v('--ink'),
-      labelBoxBkgColor: v('--tint'), labelBoxBorderColor: v('--ink-2'), labelTextColor: v('--ink'), loopTextColor: v('--ink'),
-      noteBkgColor: v('--gold-soft'), noteBorderColor: v('--gold'), noteTextColor: v('--ink'), activationBkgColor: v('--info-soft'), activationBorderColor: v('--info'), sequenceNumberColor: v('--paper'),
+      darkMode: false, background: MMD_BG, fontSize: '14px',
+      primaryColor: '#fffefb', primaryBorderColor: '#b99a6b', primaryTextColor: MMD_INK,
+      secondaryColor: '#e3ebf9', tertiaryColor: '#f6efe1',
+      lineColor: '#5b6370', textColor: MMD_INK, mainBkg: '#fffefb', nodeBorder: '#b99a6b',
+      clusterBkg: '#f6efe1', clusterBorder: '#d9c9a8', titleColor: MMD_INK,
+      edgeLabelBackground: MMD_BG, noteBkgColor: '#f8edcc', noteTextColor: MMD_INK, noteBorderColor: '#b38300',
+      actorBkg: '#fffefb', actorBorder: '#b99a6b', actorTextColor: MMD_INK, actorLineColor: '#b99a6b',
+      signalColor: '#5b6370', signalTextColor: MMD_INK, labelBoxBkgColor: '#f6efe1', labelBoxBorderColor: '#d9c9a8',
+      labelTextColor: MMD_INK, loopTextColor: MMD_INK, activationBkgColor: '#e3ebf9', activationBorderColor: '#2f66c9',
+      sequenceNumberColor: '#fefefe',
+      sectionBkgColor: '#f6efe1', altSectionBkgColor: '#fbf7ef', sectionBkgColor2: '#f6efe1',
+      taskBkgColor: '#e3ebf9', taskBorderColor: '#2f66c9', taskTextColor: MMD_INK, taskTextLightColor: MMD_INK, taskTextOutsideColor: MMD_INK,
+      activeTaskBkgColor: '#dcf2e7', activeTaskBorderColor: '#0e8f63', gridColor: '#d9c9a8', todayLineColor: '#c93246',
+      stateLabelColor: MMD_INK, stateBkg: '#fffefb', stateBorder: '#b99a6b', transitionColor: '#5b6370', transitionLabelColor: MMD_INK,
     },
   });
-  const c = (k, a, b) => `\nclassDef ${k} fill:${v(a)},stroke:${v(b)},color:${v('--ink')}`;
-  return c('ext', '--sell-soft', '--sell') + c('ctl', '--gold-soft', '--gold') + c('ok', '--buy-soft', '--buy') + c('info', '--info-soft', '--info') + c('warn', '--warn-soft', '--warn') + `\nclassDef mute fill:${v('--paper')},stroke:${v('--rule')},color:${v('--ink-2')}`;
 }
-let diaSeq = 0, diaGen = 0;
+// 节点文字以图标开头时，换成 dia-kit.js 画的物件。渲染前留出两行空位，并用一个私用区字符记住是哪一个。
+const ICON_HEIGHT = 44, MARK = /[\ue000-\uf8ff]/;
+const iconId = cp => { const id = 'icon-' + cp.toString(16); return document.getElementById(id) ? id : null; };
+const iconList = [];
+const markIcons = src => src.replace(/(^\s*(?:participant|actor) \w+ as |[[({]")(\p{Extended_Pictographic})\ufe0f?\s*/gmu, (m, before, e) => {
+  const id = iconId(e.codePointAt(0));
+  if (!id) return m;
+  const mark = String.fromCharCode(0xe000 + iconList.push(id) - 1);
+  return before.endsWith('"') ? `${before}${mark}<br/> <br/>` : before + mark;
+});
+function putIcon(parent, mark, x, y, height) {
+  const id = iconList[mark.charCodeAt(0) - 0xe000], u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  const [, , w, h] = document.getElementById(id).getAttribute('viewBox').split(' ').map(Number);
+  const s = Math.min(height / h, height * 1.7 / w);
+  for (const [k, v] of Object.entries({ href: '#' + id, width: w * s, height: h * s, x: x - w * s / 2, y: y + height - h * s })) u.setAttribute(k, v);
+  parent.appendChild(u);
+}
+function takeMark(root) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) { const m = n.data.match(MARK); if (m) { n.data = n.data.replace(MARK, ' '); return m[0]; } }
+  return null;
+}
+function finish(svg) {
+  svg.querySelectorAll('g.cluster > rect').forEach(r => { r.setAttribute('rx', 14); r.setAttribute('ry', 14); });
+  svg.querySelectorAll('g.node').forEach(n => {
+    const sh = n.querySelector(':scope > rect');
+    if (sh && !(+sh.getAttribute('rx'))) { sh.setAttribute('rx', 8); sh.setAttribute('ry', 8); }
+    const label = n.querySelector('g.label'), mark = label && takeMark(label);
+    if (!mark) return;
+    const y = +(label.getAttribute('transform') || '').match(/,\s*(-?[\d.]+)/)?.[1] || 0;
+    putIcon(n, mark, 0, y - 5, ICON_HEIGHT);
+  });
+  svg.querySelectorAll('text.actor').forEach(t => {
+    const mark = takeMark(t);
+    if (!mark) return;
+    const r = t.parentNode.querySelector('rect.actor');
+    if (!r) return;
+    const x = +r.getAttribute('x') + r.getAttribute('width') / 2, y = +r.getAttribute('y');
+    t.querySelectorAll('tspan').forEach(s => { s.textContent = s.textContent.trim(); });
+    t.style.transform = 'translateY(19px)';
+    putIcon(t.parentNode, mark, x, y + 4, 36);
+  });
+  svg.classList.add('fig');
+  svg.style.backgroundColor = 'var(--g-bg1)';
+}
+async function drawMermaid(view, src) {
+  if (/^\s*(flowchart|graph)\b/.test(src)) src += CLASSES;
+  const id = 'mmd' + (++diaSeq);
+  try {
+    const { svg } = await window.mermaid.render(id, markIcons(src));
+    const holder = document.createElement('div');
+    holder.innerHTML = followTheme(svg);
+    const el = holder.firstElementChild;
+    view.replaceChildren(el);
+    finish(el);
+    view.classList.toggle('wide', (parseFloat(el.style.maxWidth) || 0) > 900);
+  } catch (e) { document.getElementById('d' + id)?.remove(); throw e; }
+}
+
+function ready(view) {
+  view.classList.add('ready');
+  const chip = document.createElement('span');
+  chip.className = 'zoom-chip'; chip.textContent = '⤢ 点击放大';
+  view.prepend(chip);
+}
 function renderDias() {
   const gen = ++diaGen, jobs = [];
   document.querySelectorAll('#view pre').forEach(pre => {
     if (pre.querySelector('code') || pre.closest('.dia-alt')) return;
-    const d = DIA[diaHash(pre.textContent)]; if (!d) return;
-    const fig = document.createElement('figure'); fig.className = 'dia';
-    fig.innerHTML = `<div class="dia-view" role="button" tabindex="0" aria-label="示意图：${esc(d.c || '')}。点击放大"></div><figcaption>${esc(d.c || '')}<span class="dia-hint">点击图片放大</span></figcaption><details class="dia-alt"><summary>文字版</summary></details>`;
+    const d = DIA[diaHash(pre.textContent)]; if (!d || !K) return;
+    const h = diaHash(pre.textContent), fig = document.createElement('figure'); fig.className = 'dia'; fig.dataset.h = h;
+    fig.innerHTML = `<div class="dia-view fig${d.k === 'pic' ? ' pic' : ''}" role="button" tabindex="0" aria-label="示意图：${esc(d.c || '')}。点击放大"></div><figcaption>${esc(d.c || '')}</figcaption>`
+      + (d.p && d.p.length ? `<div class="dia-points"><b>读图要点</b><ul>${d.p.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '')
+      + '<details class="dia-alt"><summary>文字版</summary></details>';
     pre.replaceWith(fig); fig.querySelector('.dia-alt').appendChild(pre);
     const view = fig.querySelector('.dia-view');
-    if (d.k === 'iso') { try { view.innerHTML = isoSvg(d.s); } catch (e) { diaFail(fig); } }
+    if (d.k === 'pic') { try { view.innerHTML = picSvg(d.s); ready(view); } catch (e) { console.error('示意图', e); diaFail(fig); } }
     else { view.innerHTML = '<p class="dia-wait">正在绘制示意图……</p>'; jobs.push([fig, d]); }
   });
   if (jobs.length) loadMermaid().then(async () => {
     if (gen !== diaGen) return;
-    const defs = mermaidInit();
+    initMermaid();
     for (const [fig, d] of jobs) {
       if (gen !== diaGen || !fig.isConnected) return;
-      try { const r = await window.mermaid.render('mmd' + (++diaSeq), /^\s*(flowchart|graph)\b/.test(d.s) ? d.s + defs : d.s); if (fig.isConnected) fig.querySelector('.dia-view').innerHTML = r.svg; }
-      catch (e) { document.getElementById('dmmd' + diaSeq)?.remove(); diaFail(fig); }
+      const view = fig.querySelector('.dia-view');
+      try { await drawMermaid(view, d.s); ready(view); } catch (e) { console.error('示意图', e); diaFail(fig); }
     }
   }, () => { if (gen === diaGen) jobs.forEach(j => diaFail(j[0])); });
 }
 function diaFail(fig) { if (!fig.isConnected) return; const pre = fig.querySelector('.dia-alt pre'); if (pre) fig.replaceWith(pre); }
-function redrawMermaid() {
-  if (!window.mermaid) return;
-  const gen = ++diaGen, defs = mermaidInit();
-  (async () => { for (const fig of document.querySelectorAll('#view figure.dia')) { const pre = fig.querySelector('.dia-alt pre'), d = pre && DIA[diaHash(pre.textContent)]; if (!d || d.k === 'iso') continue; if (gen !== diaGen) return; try { const r = await window.mermaid.render('mmd' + (++diaSeq), /^\s*(flowchart|graph)\b/.test(d.s) ? d.s + defs : d.s); fig.querySelector('.dia-view').innerHTML = r.svg; } catch (e) {} } })();
-}
 
-/* 放大查看：点图打开；在大图上点击在“适应屏幕”和 2 倍之间切换，也可用按钮逐级缩放 */
-const zoom = { z: 1, fit: 1, w: 0, h: 0, svg: null, from: null };
-function zoomSet(z, cx, cy) {
-  const st = $('#zoomStage'), old = zoom.z; zoom.z = Math.min(8, Math.max(0.5, z));
-  const r = zoom.svg.getBoundingClientRect(), px = cx == null ? st.clientWidth / 2 : cx, py = cy == null ? st.clientHeight / 2 : cy;
-  const fx = (px - (r.left - st.getBoundingClientRect().left)) / r.width, fy = (py - (r.top - st.getBoundingClientRect().top)) / r.height;
-  const w = zoom.w * zoom.fit * zoom.z, h = zoom.h * zoom.fit * zoom.z;
-  zoom.svg.setAttribute('width', w); zoom.svg.setAttribute('height', h);
-  zoom.svg.style.cursor = zoom.z > 1 ? 'zoom-out' : 'zoom-in';
-  $('#zoomPct').textContent = Math.round(zoom.z * 100) + '%';
-  if (old !== zoom.z) { st.scrollLeft = fx * w - px; st.scrollTop = fy * h - py; if (w <= st.clientWidth) st.scrollLeft = 0; if (h <= st.clientHeight) st.scrollTop = 0; }
-}
-function zoomOpen(view) {
-  const src = view.querySelector('svg'); if (!src) return;
-  const vb = src.viewBox.baseVal, box = $('#zoomBox'), st = $('#zoomStage');
-  zoom.from = view; zoom.w = vb && vb.width ? vb.width : src.getBoundingClientRect().width; zoom.h = vb && vb.height ? vb.height : src.getBoundingClientRect().height;
-  zoom.svg = src.cloneNode(true); zoom.svg.removeAttribute('style'); zoom.svg.style.maxWidth = 'none'; zoom.svg.style.flex = 'none'; zoom.svg.style.margin = 'auto';
-  st.innerHTML = ''; st.appendChild(zoom.svg);
-  $('#zoomCap').textContent = view.parentNode.querySelector('figcaption')?.firstChild?.textContent || '';
-  box.hidden = false; document.body.style.overflow = 'hidden';
-  zoom.fit = Math.min((st.clientWidth - 32) / zoom.w, (st.clientHeight - 32) / zoom.h, 2.2); zoom.z = 0; zoomSet(1);
-  $('#zoomClose').focus();
-}
-function zoomClose() { const box = $('#zoomBox'); if (box.hidden) return; box.hidden = true; $('#zoomStage').innerHTML = ''; document.body.style.overflow = ''; if (zoom.from && zoom.from.isConnected) zoom.from.focus({ preventScroll: true }); }
-$('#view').addEventListener('click', e => { const v = e.target.closest('.dia-view'); if (v) zoomOpen(v); });
-$('#view').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('dia-view')) { e.preventDefault(); zoomOpen(e.target); } });
-$('#zoomStage').addEventListener('click', e => { const st = $('#zoomStage').getBoundingClientRect(); if (e.target.closest('svg')) zoomSet(zoom.z > 1 ? 1 : 2, e.clientX - st.left, e.clientY - st.top); else zoomClose(); });
-$('#zoomStage').addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const st = $('#zoomStage').getBoundingClientRect(); zoomSet(zoom.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - st.left, e.clientY - st.top); }, { passive: false });
-$('#zoomIn').addEventListener('click', () => zoomSet(zoom.z * 1.25));
-$('#zoomOut').addEventListener('click', () => zoomSet(zoom.z / 1.25));
-$('#zoomFit').addEventListener('click', () => zoomSet(1));
-$('#zoomClose').addEventListener('click', zoomClose);
-document.addEventListener('keydown', e => { if ($('#zoomBox').hidden) return; if (e.key === 'Escape') zoomClose(); else if (e.key === '+' || e.key === '=') zoomSet(zoom.z * 1.25); else if (e.key === '-') zoomSet(zoom.z / 1.25); else if (e.key === '0') zoomSet(1); });
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawMermaid);
+// ---------- 全屏查看：平移与缩放 ----------
+const viewer = (() => {
+  const box = $('#viewer'), port = $('#viewerPort'), stage = $('#viewerStage'), zoomLabel = $('#vZoom'), titleEl = $('#viewerTitle');
+  let svg = null, home = null, opener = null, w = 0, h = 0, s = 1, x = 0, y = 0;
+  const MIN = 0.1, MAX = 8;
+  const apply = () => { stage.style.transform = `translate(${x}px, ${y}px) scale(${s})`; zoomLabel.textContent = Math.round(s * 100) + '%'; };
+  const rect = () => port.getBoundingClientRect();
+  function zoomAt(f, cx, cy) { const ns = Math.min(MAX, Math.max(MIN, s * f)); x = cx - (cx - x) * ns / s; y = cy - (cy - y) * ns / s; s = ns; apply(); }
+  const zoomCenter = f => { const r = rect(); zoomAt(f, r.width / 2, r.height / 2); };
+  function fit() {
+    const r = rect(), pad = 24;
+    s = Math.min(MAX, Math.max(MIN, Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h)));
+    x = (r.width - w * s) / 2; y = (r.height - h * s) / 2; apply();
+  }
+  // 先放进整张图；如果那样小得看不清（手机上的宽图），就从左边用看得清的大小开始，让读者平移。
+  function initial() { fit(); if (s >= 0.45) return; const r = rect(); s = 0.6; x = 16; y = Math.max(16, (r.height - h * s) / 2); apply(); }
+  function actual() { const r = rect(); s = 1; x = (r.width - w) / 2; y = Math.max(24, (r.height - h) / 2); apply(); }
+  function open(view) {
+    const el = view.querySelector(':scope > svg');
+    if (!el) return;
+    const vb = (el.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number), bb = el.getBoundingClientRect();
+    w = vb[2] || bb.width; h = vb[3] || bb.height;
+    svg = el; opener = view; home = { parent: el.parentNode, next: el.nextSibling, style: el.getAttribute('style'), width: el.getAttribute('width'), height: el.getAttribute('height') };
+    view.style.minHeight = bb.height + 'px';
+    el.setAttribute('width', w); el.setAttribute('height', h); el.style.maxWidth = 'none';
+    stage.appendChild(el);
+    const doc = $('#view h1'), cap = view.parentNode.querySelector('figcaption');
+    titleEl.textContent = [doc && doc.textContent, cap && cap.textContent].filter(Boolean).join(' · ') || '示意图';
+    box.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    initial();
+    $('#vClose').focus();
+  }
+  function close() {
+    if (box.hidden) return;
+    if (svg && home) {
+      home.style === null ? svg.removeAttribute('style') : svg.setAttribute('style', home.style);
+      home.width === null ? svg.removeAttribute('width') : svg.setAttribute('width', home.width);
+      home.height === null ? svg.removeAttribute('height') : svg.setAttribute('height', home.height);
+      if (home.parent.isConnected) home.parent.insertBefore(svg, home.next); else svg.remove();
+    }
+    box.hidden = true; svg = null;
+    document.documentElement.style.overflow = '';
+    if (opener) opener.style.minHeight = '';
+    if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+  }
+  // 滚轮：默认平移；按住 Ctrl/⌘ 或触控板捏合时缩放
+  port.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = rect();
+    if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-Math.max(-25, Math.min(25, e.deltaY)) * 0.01), e.clientX - r.left, e.clientY - r.top);
+    else { x -= e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX; y -= e.shiftKey && !e.deltaX ? 0 : e.deltaY; apply(); }
+  }, { passive: false });
+  // 指针：一个拖动，两个捏合
+  const pts = new Map();
+  let last = null;
+  port.addEventListener('pointerdown', e => { port.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); port.classList.add('dragging'); last = null; });
+  port.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) { x += e.clientX - prev.x; y += e.clientY - prev.y; apply(); return; }
+    const [a, b] = [...pts.values()], r = rect();
+    const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+    if (last) { x += mx - last.mx; y += my - last.my; zoomAt(d / last.d, mx, my); }
+    last = { d, mx, my };
+  });
+  const up = e => { pts.delete(e.pointerId); last = null; if (!pts.size) port.classList.remove('dragging'); };
+  port.addEventListener('pointerup', up);
+  port.addEventListener('pointercancel', up);
+  port.addEventListener('dblclick', e => { const r = rect(); zoomAt(2, e.clientX - r.left, e.clientY - r.top); });
+  $('#vIn').addEventListener('click', () => zoomCenter(1.25));
+  $('#vOut').addEventListener('click', () => zoomCenter(0.8));
+  $('#vFit').addEventListener('click', fit);
+  $('#v100').addEventListener('click', actual);
+  $('#vClose').addEventListener('click', close);
+  addEventListener('resize', () => { if (!box.hidden) fit(); });
+  addEventListener('hashchange', close);
+  document.addEventListener('keydown', e => {
+    if (box.hidden) {
+      const view = e.target.closest && e.target.closest('.dia-view.ready');
+      if (view && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(view); }
+      return;
+    }
+    const k = e.key, step = 60;
+    if (k === 'Escape') close();
+    else if (k === '+' || k === '=') zoomCenter(1.25);
+    else if (k === '-' || k === '_') zoomCenter(0.8);
+    else if (k === '0') fit();
+    else if (k === 'ArrowLeft') { x += step; apply(); }
+    else if (k === 'ArrowRight') { x -= step; apply(); }
+    else if (k === 'ArrowUp') { y += step; apply(); }
+    else if (k === 'ArrowDown') { y -= step; apply(); }
+    else if (k === 'Tab') { const f = [...box.querySelectorAll('button')], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); return; }
+    else return;
+    e.preventDefault();
+  });
+  document.addEventListener('click', e => { const view = e.target.closest && e.target.closest('.dia-view.ready'); if (view && box.hidden) open(view); });
+  return { open, close };
+})();
 
 window.renderDias = renderDias;
-window.redrawMermaid = redrawMermaid;
+window.redrawMermaid = () => {};   // 颜色走 CSS 变量，切换主题不用重画
 })();

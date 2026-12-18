@@ -1,22 +1,41 @@
-/* 示意图与放大查看 */
-.dia { margin: 18px 0; padding: 14px 14px 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
-.dia-view { cursor: zoom-in; overflow: hidden; border-radius: 6px; }
-.dia-view svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
-.dia-view:hover { background: var(--ground); }
-.iso-t { font-family: var(--f-body); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+/* 示意图与全屏查看。画法跟 AI-Development-Security-Solution 的《编写规范》第 6 节一致；颜色来自 dia-kit.js 的 --g-* 变量。 */
+.dia { margin: 18px 0; }
+.dia-view { position: relative; padding: 16px; overflow-x: auto; background: var(--g-bg1); border: 1px solid var(--g-rule); border-radius: 14px; transition: border-color .15s; }
+.dia-view > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.dia-view.wide > svg { max-width: none; }
+.dia-view.ready { padding-top: 42px; cursor: zoom-in; }
+.dia-view.ready:hover, .dia-view.ready:focus-visible { border-color: var(--gold); }
+.dia-view.pic { padding: 0; }
+.dia-view.pic > svg { width: 100%; min-width: 680px; }
+.dia-view .zoom-chip { position: absolute; top: 8px; right: 8px; padding: 3px 10px; font-size: 12px; line-height: 1.6; border-radius: 999px; background: var(--g-panel); color: var(--g-soft); border: 1px solid var(--g-rule); opacity: .85; pointer-events: none; }
+.dia-view.pic .zoom-chip { top: 6px; right: 6px; padding: 1px 7px; }
+.dia-view.ready:hover .zoom-chip { opacity: 1; border-color: var(--gold); }
+.dia-view svg .nodeLabel, .dia-view svg .nodeLabel p, .viewer-port svg .nodeLabel p { color: var(--g-ink) !important; }
+.dia-view svg .flowchart-link { stroke-width: 2px; stroke-linecap: round; }
+.dia-view svg .edge-thickness-thick, .viewer-port svg .edge-thickness-thick { stroke-width: 4px; }
+.dia-view svg .edgeLabel, .dia-view svg .edgeLabel rect, .dia-view svg .labelBkg, .viewer-port svg .edgeLabel, .viewer-port svg .edgeLabel rect, .viewer-port svg .labelBkg { background-color: var(--g-bg1) !important; fill: var(--g-bg1) !important; }
+.dia-view svg .node > :first-child, .viewer-port svg .node > :first-child, .dia-view svg rect.actor, .viewer-port svg rect.actor { filter: drop-shadow(0 2px 2px var(--g-shade)); }
+.dia-view svg .cluster-label, .viewer-port svg .cluster-label { font-weight: 700; translate: 0 4px; }
 .dia figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-2); text-align: center; }
-.dia-hint { margin-left: 10px; font-size: 12px; opacity: .75; white-space: nowrap; }
-.dia-hint::before { content: "⊕ "; }
+.dia-points { margin: 8px 0 0; padding: 8px 14px; font-size: 14px; line-height: 1.7; border-left: 3px solid var(--gold); background: var(--gold-soft); border-radius: 0 8px 8px 0; }
+.dia-points ul { margin: 2px 0 0; padding-left: 1.3em; }
+.dia-points li { margin: 0; }
 .dia-wait { margin: 0; padding: 24px 0; font-size: 13px; color: var(--ink-2); text-align: center; max-width: none; }
 .dia-alt { margin-top: 4px; }
-.dia-alt > summary { display: inline-block; padding: 2px 8px; font-size: 12px; color: var(--ink-2); }
+.dia-alt > summary { display: inline-block; padding: 2px 8px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
 .dia-alt > summary::before { content: "▸ "; }
 .dia-alt[open] > summary::before { content: "▾ "; }
-#zoomBox { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--ground); padding-top: env(safe-area-inset-top, 0px); }
-#zoomBox[hidden] { display: none; }
-.zoom-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--paper); border-bottom: 1px solid var(--rule); }
-.zoom-bar .cap { flex: 1; min-width: 0; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zoom-bar .icon-btn { min-width: 36px; justify-content: center; }
-#zoomPct { min-width: 44px; text-align: center; font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); }
-#zoomStage { flex: 1; min-height: 0; overflow: auto; display: flex; padding: 16px; cursor: zoom-out; }
-@media (max-width: 600px) { .zoom-bar .cap { display: none; } .zoom-bar { justify-content: flex-end; } }
+.viewer { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: var(--ground); }
+.viewer[hidden] { display: none; }
+.viewer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.viewer-bar .vt { flex: 1 1 200px; min-width: 0; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viewer-bar .zoomv { font-family: var(--f-mono); font-size: 13px; min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.viewer-bar .vbtn { font: inherit; font-size: 14px; min-width: 36px; height: 34px; padding-inline: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.viewer-bar .vbtn:hover { border-color: var(--gold); }
+.viewer-bar .vclose { background: var(--tint); }
+.viewer-hint { width: 100%; font-size: 12px; color: var(--ink-2); }
+.viewer-port { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none; background: var(--g-bg2); }
+.viewer-port.dragging { cursor: grabbing; }
+.viewer-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.viewer-stage svg { display: block; max-width: none !important; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+@media (max-width: 600px) { .viewer-hint { display: none; } .viewer-bar .vt { flex-basis: 100%; } }
