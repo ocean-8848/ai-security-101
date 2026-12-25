@@ -1,5 +1,6 @@
 (() => {
 /* 示意图：结构图用 Mermaid，实物图用 dia-kit.js 的等距物件；点击后全屏查看，可平移和缩放。
+   “横向分层带”类的结构图先交给 dia-band.js 画成 HTML，画不了的才用 Mermaid。
    画法与配色跟 AI-Development-Security-Solution 的《编写规范》第 6 节一致。由 index.html 在每次换页后调用 window.renderDias()。
    图的定义在 dia-data.js（window.DIA_DATA）里，键是原 ASCII 图去掉空白后的哈希；
    正文里的 <pre> 文字版保留为数据源和兜底：哈希对不上或渲染失败时照常显示文字版。 */
@@ -177,12 +178,13 @@ function renderDias() {
     if (pre.querySelector('code') || pre.closest('.dia-alt')) return;
     const d = DIA[diaHash(pre.textContent)]; if (!d || !K) return;
     const h = diaHash(pre.textContent), fig = document.createElement('figure'); fig.className = 'dia'; fig.dataset.h = h;
-    fig.innerHTML = `<p class="dia-more">← 左右滑动看全图，或点图全屏查看 →</p><div class="dia-view fig${d.k === 'pic' ? ' pic' : ''}" role="button" tabindex="0" aria-label="示意图：${esc(d.c || '')}。点击放大"></div><figcaption>${esc(d.c || '')}</figcaption>`
+    fig.innerHTML = `<p class="dia-more">← 左右滑动看全图，或点图全屏查看 →</p><div class="dia-view fig${d.k === 'pic' ? ' pic' : ''}" role="button" tabindex="0" aria-label="示意图：${esc(d.c || '')}。点击放大"></div>${d.k === 'm' ? legend(d.s) : ''}<figcaption>${esc(d.c || '')}</figcaption>`
       + (d.p && d.p.length ? `<div class="dia-points"><b>读图要点</b><ul>${d.p.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '')
       + '<details class="dia-alt"><summary>文字版</summary></details>';
     pre.replaceWith(fig); fig.querySelector('.dia-alt').appendChild(pre);
     const view = fig.querySelector('.dia-view');
     if (d.k === 'pic') { try { view.innerHTML = picSvg(d.s); ready(view); } catch (e) { console.error('示意图', e); diaFail(fig); } }
+    else if (bandInto(view, d.s)) ready(view);
     else { view.innerHTML = '<p class="dia-wait">正在绘制示意图……</p>'; jobs.push([fig, d]); }
   });
   if (jobs.length) loadMermaid().then(async () => {
@@ -195,6 +197,16 @@ function renderDias() {
     }
   }, () => { if (gen === diaGen) jobs.forEach(j => diaFail(j[0])); });
 }
+// 分层带优先用 dia-band.js 画成可重排的 HTML；它画不了的才交给 Mermaid
+const bandIcon = e => { const id = iconId(e.codePointAt(0)); if (!id) return ''; const [, , w, h] = document.getElementById(id).getAttribute('viewBox').split(' ').map(Number), k = Math.min(34 / h, 46 / w); return `<svg class="bi" width="${(w * k).toFixed(1)}" height="${(h * k).toFixed(1)}" aria-hidden="true"><use href="#${id}" width="${w * k}" height="${h * k}"/></svg>`; };
+function bandInto(view, src) {
+  let h = null;
+  try { h = window.DIABAND && window.DIABAND(src, bandIcon); } catch (e) { console.error('分层带', e); }
+  if (h) { view.classList.add('banded'); view.innerHTML = h; }
+  return !!h;
+}
+// 图里用了绿色或红色时，图下写明含义
+const legend = src => { const c = /:::ctl|\bctl\b/.test(src), b = /:::bad|\bbad\b/.test(src); return c || b ? `<p class="dia-key">${c ? '<span class="k ctl">绿色：控制点</span>' : ''}${b ? '<span class="k bad">红色：失效点或攻击入口</span>' : ''}</p>` : ''; };
 function diaFail(fig) { if (!fig.isConnected) return; const pre = fig.querySelector('.dia-alt pre'); if (pre) fig.replaceWith(pre); }
 
 // ---------- 全屏查看：平移与缩放 ----------
@@ -215,17 +227,20 @@ const viewer = (() => {
   function initial() { fit(); if (s >= 0.45) return; const r = rect(); s = 0.6; x = 16; y = Math.max(16, (r.height - h * s) / 2); apply(); }
   function actual() { const r = rect(); s = 1; x = (r.width - w) / 2; y = Math.max(24, (r.height - h) / 2); apply(); }
   function open(view) {
-    const el = view.querySelector(':scope > svg');
+    const el = view.querySelector(':scope > svg, :scope > .bands');
     if (!el) return;
+    const band = !el.ownerSVGElement && el.classList.contains('bands');
     const vb = (el.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number), bb = el.getBoundingClientRect();
     w = vb[2] || bb.width; h = vb[3] || bb.height;
     svg = el; opener = view; home = { parent: el.parentNode, next: el.nextSibling, style: el.getAttribute('style'), width: el.getAttribute('width'), height: el.getAttribute('height') };
     view.style.minHeight = bb.height + 'px';
-    el.setAttribute('width', w); el.setAttribute('height', h); el.style.maxWidth = 'none';
+    if (band) { w = innerWidth < 700 ? 360 : 960; el.style.width = w + 'px'; }
+    else { el.setAttribute('width', w); el.setAttribute('height', h); el.style.maxWidth = 'none'; }
     stage.appendChild(el);
     const doc = $('#view h1'), cap = view.parentNode.querySelector('figcaption');
     titleEl.textContent = [doc && doc.textContent, cap && cap.textContent].filter(Boolean).join(' · ') || '示意图';
     box.hidden = false;
+    if (band) h = el.offsetHeight;
     document.documentElement.style.overflow = 'hidden';
     initial();
     $('#vClose').focus();

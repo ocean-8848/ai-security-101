@@ -44,3 +44,56 @@
 @media (max-width: 600px) { .viewer-hint { display: none; } .viewer-bar .vt { flex-basis: 100%; } }
 /* 编号换成名称后的引用：悬停能看到原编号 */
 .fw-ref { border-bottom: 1px dotted var(--ink-2); cursor: help; }
+
+/* 分层带版式（dia-band.js）：层名在左，节点在右横排、放不下就换行。按图自身的宽度切换版式，所以全屏查看和手机都适用。 */
+.dia-view.banded { padding: 38px 14px 14px; overflow-x: visible; }
+.bands { font-size: 14px; line-height: 1.5; color: var(--g-ink); text-align: left; container-type: inline-size; }
+.band { display: grid; grid-template-columns: 150px minmax(0, 1fr); border: 1px solid var(--g-rule); border-left-width: 5px; border-radius: 10px; background: var(--g-band); }
+.band.gov { background: var(--g-goldT); border-color: var(--g-gold); }
+.band.usr { background: var(--g-sigT); border-color: var(--g-sig); }
+.band.sec { background: var(--g-violT); border-color: var(--g-viol); }
+.band.run { background: var(--g-oraT); border-color: var(--g-ora); }
+.band.bad { background: var(--g-riskT); border-color: var(--g-risk); }
+.band.ctl { background: var(--g-fixT); border-color: var(--g-fix); }
+.bt { padding: 10px 4px 10px 12px; align-self: center; }
+.bt b { display: block; }
+.bt span { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.45; }
+.bf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.band > .bf { padding: 10px 12px; }
+.bn { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 11px; border: 1px solid var(--g-pe); border-radius: 8px; background: var(--g-panel); overflow-wrap: anywhere; }
+.bn.ctl { background: var(--g-fixT); border: 1.5px solid var(--g-fix); }
+.bn.bad { background: var(--g-riskT); border: 1.5px solid var(--g-risk); }
+.bn.round { border-radius: 999px; padding-inline: 18px; }
+.bn.store { border-top: 4px double var(--g-pe); }
+.bn.ask { border-style: dashed; }
+.bi { flex: none; }
+.bg { display: inline-flex; flex-direction: column; gap: 6px; min-width: 0; padding: 7px 9px 9px; border: 1px dashed var(--g-pe); border-radius: 9px; background: var(--g-bg1); }
+.bg > b { font-size: 13px; }
+.bchain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.band > .bf > * + .bchain { margin-left: 14px; }
+@container (max-width: 620px) { .band > .bf > .bchain { margin-inline: 0; flex-basis: 100%; } }
+.bstep { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.bstack { display: inline-flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bn-to { display: inline-flex; flex-direction: column; align-items: center; flex: none; max-width: 110px; color: var(--g-soft); line-height: 1.25; text-align: center; }
+.bn-to small { font-size: 12px; }
+.bn-to i { font-style: normal; font-size: 18px; line-height: 1; }
+.bn-to.dot i, .bdown.dot i { opacity: .55; }
+.bdown { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 22px; padding: 2px 0; font-size: 12.5px; line-height: 1.4; color: var(--g-soft); }
+.bdown i { font-style: normal; font-size: 12px; }
+.bgap { height: 10px; }
+.bsolo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.bnote { flex-basis: 100%; font-size: 12.5px; color: var(--g-soft); }
+@container (max-width: 620px) {
+  .band { grid-template-columns: minmax(0, 1fr); }
+  .bt { padding: 8px 12px 0; }
+  .bt b, .bt span { display: inline; }
+  .bt span::before { content: " · "; }
+}
+.viewer-stage .bands { padding: 14px; border-radius: 10px; background: var(--g-bg1); }
+.dia-key { display: flex; justify-content: center; gap: 18px; margin: 8px 0 0; font-size: 12.5px; color: var(--ink-2); max-width: none; }
+.dia-key .k::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; border: 1.5px solid var(--sell); background: var(--sell-soft); vertical-align: -1px; }
+.dia-key .k.ctl::before { border-color: var(--buy); background: var(--buy-soft); }
+@container (max-width: 620px) {
+  .bstep:has(> .bg) { flex-direction: column; align-items: flex-start; }
+  .bstep:has(> .bg) > .bn-to { flex-direction: row; gap: 6px; max-width: 100%; }
+}
