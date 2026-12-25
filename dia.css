@@ -2,7 +2,8 @@
 .dia { margin: 18px 0; }
 .dia-view { position: relative; padding: 16px; overflow-x: auto; background: var(--g-bg1); border: 1px solid var(--g-rule); border-radius: 14px; transition: border-color .15s; }
 .dia-view > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
-.dia-view.wide > svg { max-width: none; }
+/* 字号下限：Mermaid 图的字是 14px，最多缩到 0.86 倍（约 12px）；再窄就横向滚动，不再缩小。--dw 是图的原始宽度，由 dia.js 写入。 */
+.dia-view:not(.pic) > svg { min-width: calc(var(--dw, 0) * .86px); }
 .dia-view.ready { padding-top: 42px; cursor: zoom-in; }
 .dia-view.ready:hover, .dia-view.ready:focus-visible { border-color: var(--gold); }
 .dia-view.pic { padding: 0; }
@@ -16,8 +17,10 @@
 .dia-view svg .edgeLabel, .dia-view svg .edgeLabel rect, .dia-view svg .labelBkg, .viewer-port svg .edgeLabel, .viewer-port svg .edgeLabel rect, .viewer-port svg .labelBkg { background-color: var(--g-bg1) !important; fill: var(--g-bg1) !important; }
 .dia-view svg .node > :first-child, .viewer-port svg .node > :first-child, .dia-view svg rect.actor, .viewer-port svg rect.actor { filter: drop-shadow(0 2px 2px var(--g-shade)); }
 .dia-view svg .cluster-label, .viewer-port svg .cluster-label { font-weight: 700; translate: 0 4px; }
+.dia-more { display: none; margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: var(--ink-2); text-align: center; max-width: none; }
+.dia.scrolls .dia-more { display: block; }
 .dia figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-2); text-align: center; }
-.dia-points { margin: 8px 0 0; padding: 8px 14px; font-size: 14px; line-height: 1.7; border-left: 3px solid var(--gold); background: var(--gold-soft); border-radius: 0 8px 8px 0; }
+.dia-points { margin: 8px auto 0; max-width: 860px; padding: 8px 14px; font-size: 14px; line-height: 1.7; border-left: 3px solid var(--gold); background: var(--gold-soft); border-radius: 0 8px 8px 0; }
 .dia-points ul { margin: 2px 0 0; padding-left: 1.3em; }
 .dia-points li { margin: 0; }
 .dia-wait { margin: 0; padding: 24px 0; font-size: 13px; color: var(--ink-2); text-align: center; max-width: none; }

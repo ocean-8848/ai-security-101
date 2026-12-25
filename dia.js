@@ -58,7 +58,7 @@ const MMD_VAR = {
 const toHex = (r, g, b) => '#' + [r, g, b].map(v => (+v).toString(16).padStart(2, '0')).join('');
 const followTheme = svg => svg.replace(/#[0-9a-f]{6}\b|rgb\((\d+), ?(\d+), ?(\d+)\)/gi, (m, r, g, b) => { const v = MMD_VAR[r === undefined ? m.toLowerCase() : toHex(r, g, b)]; return v ? `var(--g-${v})` : m; });
 const MMD_BG = '#fbf7ef', MMD_INK = '#2d2a26';
-// 每张流程图都可以直接用的类：bad 控制失效点（红），ctl 控制点（绿）；gov / usr / sec / run 是四种层底色，grp 是层内分组。
+// 每张流程图都可以直接用的类：bad 控制失效点（红），ctl 控制点（绿）；gov / usr / sec / run 是四种层底色，grp 是层内分组，row 是一条长链折行时每一行的浅色衬底。
 const CLASSES = `
 classDef bad fill:#fae1e5,stroke:#c93246,color:#2d2a26
 classDef ctl fill:#dcf2e7,stroke:#0e8f63,color:#2d2a26
@@ -66,7 +66,8 @@ classDef gov fill:#f8edcc,stroke:#b38300,color:#2d2a26
 classDef usr fill:#e3ebf9,stroke:#2f66c9,color:#2d2a26
 classDef sec fill:#ece6f8,stroke:#6b4fbb,color:#2d2a26
 classDef run fill:#fbead0,stroke:#b65f00,color:#2d2a26
-classDef grp fill:#fffefb,stroke:#b99a6b,stroke-dasharray:4 3,color:#2d2a26`;
+classDef grp fill:#fffefb,stroke:#b99a6b,stroke-dasharray:4 3,color:#2d2a26
+classDef row fill:#fffefb,stroke:none,color:#2d2a26`;
 let mermaidLoad = null, mmdReady = false, diaSeq = 0, diaGen = 0;
 function loadMermaid() {
   if (window.mermaid) return Promise.resolve();
@@ -79,7 +80,7 @@ function initMermaid() {
   window.mermaid.initialize({
     startOnLoad: false, securityLevel: 'strict', theme: 'base',
     fontFamily: '-apple-system, "PingFang SC", "Microsoft YaHei", sans-serif',
-    flowchart: { curve: 'basis', padding: 14, nodeSpacing: 34, rankSpacing: 46 },
+    flowchart: { curve: 'basis', padding: 11, nodeSpacing: 26, rankSpacing: 40 },
     sequence: { actorMargin: 16, width: 128, messageMargin: 30, messageFontSize: 15, actorFontSize: 15, noteFontSize: 14, mirrorActors: false },
     gantt: { leftPadding: 150, barHeight: 18, fontSize: 12, sectionFontSize: 13 },
     themeVariables: {
@@ -155,15 +156,20 @@ async function drawMermaid(view, src) {
     const el = holder.firstElementChild;
     view.replaceChildren(el);
     finish(el);
-    view.classList.toggle('wide', (parseFloat(el.style.maxWidth) || 0) > 900);
+    el.style.setProperty('--dw', el.viewBox.baseVal.width);   // 字号下限要用，见 dia.css
+    markScroll(view);
   } catch (e) { document.getElementById('d' + id)?.remove(); throw e; }
 }
 
+// 图比容器宽时，在图下提示可以左右滑动
+const markScroll = view => { const f = view.closest('.dia'); if (f) f.classList.toggle('scrolls', view.scrollWidth > view.clientWidth + 2); };
+addEventListener('resize', () => document.querySelectorAll('.dia-view.ready').forEach(markScroll));
 function ready(view) {
   view.classList.add('ready');
   const chip = document.createElement('span');
   chip.className = 'zoom-chip'; chip.textContent = '⤢ 点击放大';
   view.prepend(chip);
+  markScroll(view);
 }
 function renderDias() {
   const gen = ++diaGen, jobs = [];
@@ -171,7 +177,7 @@ function renderDias() {
     if (pre.querySelector('code') || pre.closest('.dia-alt')) return;
     const d = DIA[diaHash(pre.textContent)]; if (!d || !K) return;
     const h = diaHash(pre.textContent), fig = document.createElement('figure'); fig.className = 'dia'; fig.dataset.h = h;
-    fig.innerHTML = `<div class="dia-view fig${d.k === 'pic' ? ' pic' : ''}" role="button" tabindex="0" aria-label="示意图：${esc(d.c || '')}。点击放大"></div><figcaption>${esc(d.c || '')}</figcaption>`
+    fig.innerHTML = `<p class="dia-more">← 左右滑动看全图，或点图全屏查看 →</p><div class="dia-view fig${d.k === 'pic' ? ' pic' : ''}" role="button" tabindex="0" aria-label="示意图：${esc(d.c || '')}。点击放大"></div><figcaption>${esc(d.c || '')}</figcaption>`
       + (d.p && d.p.length ? `<div class="dia-points"><b>读图要点</b><ul>${d.p.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '')
       + '<details class="dia-alt"><summary>文字版</summary></details>';
     pre.replaceWith(fig); fig.querySelector('.dia-alt').appendChild(pre);
