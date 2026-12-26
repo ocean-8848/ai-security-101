@@ -39,7 +39,7 @@ window.SLIDES=[{"id":"f00","code":"F00","title":"AI 安全是什么：一周，�
 {"id":"s35","code":"S35","title":"智能体支付：密码没丢，黑客没来，钱却花错了","group":"保护 AI：智能体、设施与新场景","pages":17,"live":1},
 {"id":"s37","code":"S37","title":"AI 应用安全编码：模型说的话，后端应该怎么听","group":"保护 AI：安全工程与研究","pages":18,"live":1},
 {"id":"s38","code":"S38","title":"AI 写的代码：跑得好好的，和安全是两回事","group":"保护 AI：安全工程与研究","pages":18,"live":1},
-{"id":"s39","code":"S39","title":"AI 渗透测试：一个时灵时不灵的漏洞，怎么证明","group":"保护 AI：安全工程与研究","pages":17,"live":1},
+{"id":"s39","code":"S39","title":"AI 渗透测试：一个时灵时不灵的漏洞，怎么证明","group":"保护 AI：安全工程与研究","pages":20,"live":1},
 {"id":"s40","code":"S40","title":"变体分析：从一个漏洞，找到十个","group":"保护 AI：安全工程与研究","pages":16,"live":1},
 {"id":"s41","code":"S41","title":"信息流控制：不看内容，看来历","group":"保护 AI：安全工程与研究","pages":20,"live":1},
 {"id":"s26","code":"S26","title":"合规工程：每改一次，就重新考一遍","group":"保护 AI：合规、隐私与审计","pages":17,"live":1},
