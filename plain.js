@@ -36,24 +36,30 @@ function plainHtml(h, cur) {
   });
   h = h.replace(new RegExp(T, 'g'), (m, i) => ref(i));
   h = h.replace(/([\u4e00-\u9fff，。；：、（]) +\u0002/g, '$1').replace(/\u0003 +(?=[\u4e00-\u9fff，。；：、）])/g, '').replace(/[\u0002\u0003]/g, '');
-  return h.replace(/[（(]\s*[）)]/g, '').replace(/([、，；])\s*(?=[、，；。）])/g, '').replace(/([：:])\s*([。；])/g, '$2').replace(/(的) +(?=[\u4e00-\u9fff])/g, '$1');
+  return h.replace(/（\s*）/g, '').replace(/([、，；])\s*(?=[、，；。）])/g, '').replace(/([：:])\s*([。；])/g, '$2').replace(/(的) +(?=[\u4e00-\u9fff])/g, '$1');
 }
 // ---------- 外部框架的条目编号（ASI04、LLM06:2026、AML.T0010、CWE-89）：换成条目的名称，编号放进悬停提示 ----------
 const FW = window.FW_NAMES || {}, FWRE = '(?:AML\\.)?T\\d{4}(?:\\.\\d{3})?|AML\\.M\\d{4}|LLM\\d{2}(?::2026)?|ASI\\d{2}|CWE-\\d+';
 const fwKey = c => { const k = c.replace(/:2026$/, ''); return FW[k] ? k : FW['AML.' + k] ? 'AML.' + k : null; };
 const hide = c => c[0] + '\u2060' + c.slice(1);   // 提示文字里的编号加一个不可见字符，免得再被替换
 function fwHtml(h) {
+  const RANGE = new RegExp('(?:<code>)?(?:' + FWRE + ')(?:</code>)?\\s*[–—~～]\\s*(?:<code>)?(?:' + FWRE + ')(?:</code>)?', 'g'), keep = [];
+  h = h.replace(RANGE, m => '\u0004' + (keep.push(m) - 1) + '\u0004');
+  const back = x => x.replace(/\u0004(\d+)\u0004/g, (m, i) => keep[i]);
   const tok = new RegExp('<code>(' + FWRE + ')</code>|(?<![\\w.#/-])(' + FWRE + ')(?![\\w-]|\\.\\d)', 'g');
   h = h.split(/(<[^>]+>)/).reduce((acc, part, i, all) => acc + (part[0] === '<' ? part : part.replace(tok, (m, a, b) => fwKey(a || b) ? M + (a || b) + M : m)), '');
   h = h.replace(new RegExp('<code>' + M + '([^' + M + ']+)' + M + '</code>', 'g'), M + '$1' + M);
-  return h.replace(new RegExp('([^' + M + ']{0,6})' + M + '([^' + M + ']+)' + M + '(\\s*)([（(]([^）)<]{2,70})[）)])?', 'g'), (m, before, code, sp, paren, inner, at, all) => {
+  return back(h.replace(new RegExp('([^' + M + ']{0,12})' + M + '([^' + M + ']+)' + M + '(\\s*)([（(]([^）)<]{2,70})[）)])?', 'g'), (m, before, code, sp, paren, inner, at, all) => {
     const k = fwKey(code); if (!k) { return m.split(M).join(''); } const d = FW[k], names = d.slice(0, -1), src = d[d.length - 1], low = s => s.replace(/&amp;/g, '&').toLowerCase();
-    if (/(编号如?|改成|写成|填成?|而不是|不是|没有|[A-Z]{2,3}\d{2}[–—-])\s*$/.test(strip(before)) || /^\s*(不存在|已经没有|不在)/.test(all.slice(at + m.length, at + m.length + 8))) return before + code + sp + (paren || '');
+    if (/((?:编号|版本号)[^。；]{0,4}例如|编号如?|改成|写成|填成?|而不是|不是|没有|[A-Z]{2,3}\d{2}[–—-])\s*$/.test(strip(before)) || /^\s*(不存在|已经没有|不在|在 20\d\d\.\d+)/.test(all.slice(at + m.length, at + m.length + 8))) return before + code + sp + (paren || '');
     const rest = low(all.slice(at + m.length - (paren || '').length - 0, at + m.length + 80).replace(/^\s+/, ''));
+    const word = (all.slice(0, at + before.length - 1).match(/[一-鿿A-Za-z ]{2,16}$/) || [''])[0], wb = bigrams(word.trim().slice(-Math.max(...names.map(n => n.length)))), nb = names.map(bigrams);
+    if (/（$/.test(before) && /^）/.test(all.slice(at + m.length)) && nb.some(b => b.size && [...b].filter(x => wb.has(x)).length * 2 >= b.size)) return before + '\u0005';   // “SQL 注入（CWE-89）”：括号里换出来还是同一个名称，整个括号去掉
+    if (paren && names.some(n => low(n).includes(low(inner)))) return before + `<span class="fw-ref" title="${esc(src + ' ' + hide(code))}">${esc(names[0])}</span>`;   // 名称里已经有括号里的词（SSRF）
     if (paren && names.some(n => low(inner).includes(low(n)))) return before + inner;                      // 编号（名称） → 名称
     if (!paren && names.some(n => rest.startsWith(low(n)))) return before;                                   // 编号 名称 → 名称
     return before + `<span class="fw-ref" title="${esc(src + ' ' + hide(code))}">${esc(names[0])}</span>` + (paren ? sp + paren : /^[\u4e00-\u9fff]/.test(rest) ? '' : sp);
-  });
+  }).replace(/（\u0005）/g, ''));
 }
 // ---------- 章节代号（S16、P09）：换成章节标题，链接保留 ----------
 let CH = null;
@@ -68,7 +74,7 @@ function chapterNames(root) {
     if (t && !a.closest('pre, svg, .toc')) t.data = t.data.replace(new RegExp('\\s*' + m[1] + '\\s*'), '');
   });
   root.querySelectorAll('a[href^="#"]').forEach(a => { const d = CH[a.textContent.trim()]; if (d && !a.closest('pre, svg, .toc')) { a.title = hide(a.textContent.trim()); a.textContent = '《' + d[1] + '》'; a.classList.add('ch-ref'); } });
-  const re = /(?<![\w.#/《-])([FSAPT]\d{2})(?![\w.-])/g, walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), todo = [];
+  const re = /(?<![\w.#《-]|(?<!(?:^|\W)[FSAPT]\d\d|<\/a>)\/|(?<!\w)[A-Z]\d[–—~～-])([FSAPT]\d{2})(?![\w.-])/g, walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), todo = [];
   for (let n; (n = walk.nextNode());) {
     re.lastIndex = 0;
     if (!re.test(n.data) || !n.parentElement) continue;
@@ -79,7 +85,7 @@ function chapterNames(root) {
       if (d && a.textContent.includes(d[1].slice(0, 3))) n.data = n.data.replace(c[1] || c[0], '').replace(/^\s+(?=\S)/, '');
       continue;
     }
-    if (!n.parentElement.closest('pre, code, svg, script, style, .dia-view, .eyebrow, h1')) todo.push(n);
+    if (!n.parentElement.closest('pre, code, svg, script, style, .dia-view, .eyebrow, h1, td.c, .keep')) todo.push(n);
   }
   todo.forEach(n => {
     const html = esc(n.data).replace(new RegExp(re.source + '(\\s*)(.{0,4})', 'g'), (m, c, sp, nx) => CH[c] && nx.length >= 3 && CH[c][1].startsWith(nx.slice(0, 3)) ? nx : CH[c] ? `<a class="ch-ref" href="#${CH[c][0]}" title="${hide(c)}">《${esc(CH[c][1])}》</a>` + sp + nx : m).replace(/\u0000/g, '').replace(re, (m, c) => CH[c] ? `<a class="ch-ref" href="#${CH[c][0]}" title="${hide(c)}">《${esc(CH[c][1])}》</a>` : m);
@@ -96,7 +102,7 @@ function chapterNames(root) {
 function plain(root) {
   if (!root) return;
   const cur = location.hash.slice(1).split('/')[0], one = new RegExp('^' + ID + '$'), any = new RegExp(ID + '|' + FWRE), oneFw = new RegExp('^(?:' + FWRE + ')$');
-  const both = h => fwHtml(plainHtml(h, cur));
+  const both = h => { const k = []; return fwHtml(plainHtml(h.replace(/<span class="keep">.*?<\/span>/gs, m => '\u0006' + (k.push(m) - 1) + '\u0006'), cur)).replace(/\u0006(\d+)\u0006/g, (m, i) => k[i]); };   // <span class="keep">：作者标明要原样显示的编号
   // “编号”列：控制编号一律不显示；其他编号如果正文别处没有引用，也只是行号，不显示
   root.querySelectorAll('table').forEach(t => {
     const th = t.querySelector('thead th');
@@ -111,7 +117,7 @@ function plain(root) {
     if (drop) { th.remove(); cells.forEach(c => c.remove()); }
   });
   const old = [...root.querySelectorAll('table')].filter(t => /2025 版/.test(t.tHead ? t.tHead.textContent : ''));
-  const hosts = new Set(), skip = n => n.closest('pre, script, style, svg, .dia-view') || old.some(t => t.contains(n));
+  const hosts = new Set(), skip = n => n.closest('pre, script, style, svg, .dia-view, .keep') || old.some(t => t.contains(n));
   root.querySelectorAll('code').forEach(c => { if ((one.test(c.textContent.trim()) || oneFw.test(c.textContent.trim())) && !skip(c)) hosts.add(c.parentElement); });
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) if (any.test(n.data) && n.parentElement && !skip(n.parentElement)) hosts.add(n.parentElement.tagName === 'CODE' ? n.parentElement.parentElement : n.parentElement);
