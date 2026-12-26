@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Slides · AI 安全学习站</title>
+<style>
+@font-face{font-family:'Noto Serif SC';src:url('slides/fonts/serif.woff2');font-weight:200 900}
+@font-face{font-family:'Noto Sans SC';src:url('slides/fonts/sans.woff2');font-weight:100 900}
+:root{--bg:#f6f5f1;--paper:#fffefb;--ink:#1d1c19;--ink2:#5f5b52;--rule:#dcd9cf;--gold:#8f6800;--soft:#f1ead6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16171a;--paper:#1e2024;--ink:#ebe8e0;--ink2:#a9a59a;--rule:#34363c;--gold:#e0b341;--soft:#3a321b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#16171a;--paper:#1e2024;--ink:#ebe8e0;--ink2:#a9a59a;--rule:#34363c;--gold:#e0b341;--soft:#3a321b;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;height:100vh;height:100dvh;overflow:hidden}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#side{width:300px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--rule);background:var(--paper)}
+#side header{padding:14px 16px 6px;display:flex;justify-content:space-between;align-items:baseline}
+#side h1{font-size:16px;margin:0}#side a.back{color:var(--gold);text-decoration:none;font-size:13px}
+#q{margin:6px 14px 8px;padding:7px 10px;border:1px solid var(--rule);background:var(--bg)}
+#list{overflow:auto;flex:1;padding:0 8px 16px}
+#list h2{font-size:12px;color:var(--ink2);margin:14px 8px 4px}
+.ch{display:flex;gap:8px;align-items:baseline;padding:6px 8px;text-decoration:none;color:inherit;border-left:3px solid transparent}
+.ch:hover{background:var(--bg)}.ch[aria-current]{background:var(--soft);border-left-color:var(--gold)}
+.ch b{font-size:12px;color:var(--gold);min-width:28px}.ch span{flex:1;min-width:0}.ch small{color:var(--ink2);font-size:11px;white-space:nowrap}
+#main{flex:1;min-width:0;display:flex;flex-direction:column;padding:10px 18px 12px;gap:8px}
+#top{display:flex;gap:10px;align-items:center}#top h2{flex:1;min-width:0;margin:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#top h2 b{color:var(--gold);margin-right:8px}
+.btn{padding:4px 12px;border:1px solid var(--rule);background:var(--paper);cursor:pointer;text-decoration:none;color:var(--ink);white-space:nowrap}.btn:hover{border-color:var(--gold)}.btn[aria-pressed=true]{background:var(--soft);border-color:var(--gold)}
+#menu{display:none}
+#pw{flex:1;min-height:0;position:relative;overflow:hidden;background:#f6f5f1;border:1px solid var(--rule);cursor:pointer;touch-action:pan-y}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;--g-bg1:#fdfcf9;--g-bg2:#f4f3ee;--g-grid:#1c2a4410;--g-top:#ffffff;--g-left:#e4e9f0;--g-right:#c9d1dc;--g-edge:#3f4a5a;--g-pt:#f3f5f8;--g-pl:#dde3ea;--g-pr:#c8d0da;--g-pe:#93a0b1;--g-panel:#ffffff;--g-ink:#1b2028;--g-soft:#566070;--g-gold:#d79a00;--g-risk:#c5362a;--g-fix:#0a7a53;--g-sig:#2b5fb4;--g-scr:#1d2530;--g-lit:#9cc0ff;--g-rule:#d9d7cf;--g-shade:#1b202826;--g-band:#eef2f8;--g-goldT:#faf3dc;--g-sigT:#eaf0fa;--g-viol:#6b4fbb;--g-violT:#f0ecfa;--g-ora:#b65f00;--g-oraT:#fbf0e0;--g-fixT:#e0f3ea;--g-riskT:#fbe6e3;--g-ac:#2b5fb4}
+#stage .m{font-family:'JetBrains Mono','Noto Sans SC'}#stage svg{position:absolute;inset:0;width:100%;height:100%}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:#5f5b52;font-size:16px}#msg:empty{display:none}
+#note{height:112px;flex:none;overflow:auto;padding:8px 14px;background:var(--paper);border:1px solid var(--rule);font-size:16px;line-height:1.7;white-space:pre-line}
+#scn{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;flex:none}
+#scn button{font-size:12px;padding:2px 10px;border:1px solid var(--rule);background:var(--paper);color:var(--ink2);cursor:pointer;white-space:nowrap}#scn button.on{border-color:var(--gold);color:var(--ink);background:var(--soft)}
+#bar{display:flex;gap:8px;align-items:center}#bar input{flex:1;min-width:80px;accent-color:var(--gold)}#pn{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.keys{font-size:12px;color:var(--ink2);text-align:center}
+body.nonote #note{display:none}
+body.fs #side,body.fs #top,body.fs #scn,body.fs #bar,body.fs .keys,body.fs #note{display:none}body.fs #main{padding:0}body.fs #pw{border:0}
+@media (max-width:800px){body{display:block;height:auto;overflow:auto}#side{position:fixed;inset:0 auto 0 0;z-index:5;width:min(86vw,320px);transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}body.menu #side{transform:none;visibility:visible;box-shadow:0 0 40px #0006}
+ #menu{display:inline-block}#main{min-height:100dvh;padding:10px 14px}#pw{flex:none;aspect-ratio:16/9}#note{height:auto;min-height:96px}.keys,.wide{display:none}#top h2{font-size:15px;white-space:normal}body.fs{height:100dvh;overflow:hidden}body.fs #pw{aspect-ratio:auto;height:100dvh}}
+@media print{#side,#top,#scn,#bar,.keys{display:none}}
+</style>
+<script src="slides-index.js"></script><script src="slides/gsap.min.js"></script>
+</head><body>
+<aside id="side"><header><h1>Slides</h1><a class="back" href="index.html">← 回学习站</a></header>
+<input id="q" type="search" placeholder="搜索，如：注入、S09" aria-label="搜索 Slides" autocomplete="off"><nav id="list" aria-label="Slides 目录"></nav></aside>
+<main id="main">
+<div id="top"><button class="btn" id="menu" type="button">☰ 目录</button><h2 id="ttl"></h2><a class="btn" id="src">读这一章</a><button class="btn wide" id="nt" type="button" aria-pressed="true">讲稿</button><button class="btn" id="fs" type="button">全屏</button></div>
+<div id="pw"><div id="stage"></div><div id="msg" role="status"></div></div>
+<div id="note" aria-live="polite"></div><div id="scn" aria-label="小节"></div>
+<div id="bar"><button class="btn" id="prev" type="button" aria-label="上一页">◀</button><b id="pn"></b><button class="btn" id="next" type="button" aria-label="下一页">▶</button><input id="pr" type="range" min="0" value="0" aria-label="跳到第几页"><button class="btn wide" id="cp" type="button">上一讲</button><button class="btn wide" id="cn" type="button">下一讲</button></div>
+<div class="keys">← → 或空格翻页 · N / P 换讲 · S 讲稿 · F 全屏 · 点画面左侧返回上一页</div>
+</main>
+<script>
+const CH=window.SLIDES||[],$=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const th=mem.get('aisec-theme');if(th)document.documentElement.dataset.theme=th;
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),DATA={},WAIT={};let cur=-1,k=0,scene=-1,tl=null,tw=null;
+window.SLIDES_LOADED=(id,d)=>{DATA[id]=d;const f=WAIT[id];delete WAIT[id];if(f)f()};
+function load(id,done){if(DATA[id])return done();const had=WAIT[id];WAIT[id]=done;if(had)return;const s=document.createElement('script');s.src='slides/'+id+'.js';s.onerror=()=>{delete WAIT[id];s.remove();if(CH[cur].id===id)$('#msg').textContent='这一讲没有加载成功，请刷新重试。'};document.head.appendChild(s)}
+function nav(){const q=$('#q').value.trim().toLowerCase();let g='',h='';CH.forEach((c,i)=>{if(q&&!(c.code+' '+c.title).toLowerCase().includes(q))return;if(c.group!==g)h+=`<h2>${esc(g=c.group)}</h2>`;h+=`<a class="ch" href="#${c.id}"${i===cur?' aria-current="page"':''}><b>${c.code}</b><span>${esc(c.title)}</span><small>${c.pages} 页</small></a>`});$('#list').innerHTML=h||'<p style="padding:8px">没有找到，换个词试试。</p>'}
+function fit(){const w=$('#pw'),z=Math.min(w.clientWidth/1920,w.clientHeight/1080);$('#stage').style.transform=`translate(${(w.clientWidth-1920*z)/2}px,${(w.clientHeight-1080*z)/2}px) scale(${z})`}
+function open(i,p){
+  i=(i+CH.length)%CH.length;const c=CH[i];
+  if(i!==cur){cur=i;scene=-1;if(tw)tw.kill();if(tl)tl.kill();tl=null;$('#stage').innerHTML='';$('#scn').innerHTML=$('#note').textContent=$('#pn').textContent='';
+    $('#ttl').innerHTML=`<b>${c.code}</b>${esc(c.title)}`;document.title=`${c.code} ${c.title} · Slides`;$('#src').hidden=!c.live;$('#src').style.display=c.live?'':'none';$('#src').href='index.html#'+c.id;$('#msg').textContent='正在加载……';nav();const on=$('.ch[aria-current]');if(on)on.scrollIntoView({block:'nearest'})}
+  document.body.classList.remove('menu');
+  load(c.id,()=>{if(CH[cur]!==c)return;const d=DATA[c.id];if(!window.gsap){$('#msg').textContent='动画组件没有加载成功，请刷新重试。';return}$('#msg').textContent='';
+    if(!$('#scn').children.length){$('#scn').innerHTML=d.scenes.map((s,j)=>`<button type="button" data-s="${j}">${j+1}. ${esc(s[0])}</button>`).join('');$('#pr').max=d.pages.length-1}
+    show(p==null?0:p,false)})}
+function show(p,anim){
+  const d=DATA[CH[cur].id];if(!d)return;k=Math.max(0,Math.min(p,d.pages.length-1));const [s,a,b,note]=d.pages[k];
+  if(tw)tw.kill();
+  if(s!==scene){scene=s;if(tl)tl.kill();window.__timelines={};$('#stage').innerHTML=d.scenes[s][1];(0,eval)(d.scenes[s][2]);tl=Object.values(window.__timelines)[0];tl.pause()}
+  if(anim&&!calm.matches){tl.time(a);tw=gsap.to(tl,{time:b,duration:Math.min(1.6,Math.max(.5,(b-a)/9)),ease:'none'})}else tl.time(b);
+  $('#pn').textContent=`${k+1} / ${d.pages.length}`;$('#pr').value=k;$('#note').textContent=note||'（这一页没有讲稿）';$('#note').scrollTop=0;
+  document.querySelectorAll('#scn button').forEach((x,j)=>{const on=j===s;if(on&&!x.classList.contains('on'))$('#scn').scrollLeft=x.offsetLeft-$('#scn').offsetLeft-60;x.classList.toggle('on',on)});
+  history.replaceState(null,'','#'+CH[cur].id+(k?'/'+(k+1):''))}
+function go(n){const d=DATA[CH[cur].id];if(!d)return;if(n>0&&tw&&tw.isActive()){tw.progress(1);return}if(k+n>=d.pages.length)return open(cur+1);if(k+n<0)return;show(k+n,n>0)}
+function route(){const [id,p]=(location.hash.slice(1)||'').split('/'),i=CH.findIndex(c=>c.id===id);open(i<0?0:i,p?p-1:0)}
+function note(){const off=document.body.classList.toggle('nonote');$('#nt').setAttribute('aria-pressed',!off);mem.set('aisec-slides-note',off?'0':'1');fit()}
+function full(on){document.body.classList.toggle('fs',on);if(on){const r=document.documentElement.requestFullscreen;if(r)r.call(document.documentElement).catch(()=>{})}else if(document.fullscreenElement)document.exitFullscreen();fit()}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){document.body.classList.remove('fs');fit()}});
+if(mem.get('aisec-slides-note')==='0')note();
+$('#q').oninput=nav;$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);$('#pr').oninput=e=>show(+e.target.value);$('#cp').onclick=()=>open(cur-1);$('#cn').onclick=()=>open(cur+1);$('#nt').onclick=note;$('#fs').onclick=()=>full(true);$('#menu').onclick=()=>document.body.classList.toggle('menu');
+$('#scn').onclick=e=>{const b=e.target.closest('button');if(b)show(DATA[CH[cur].id].pages.findIndex(x=>x[0]===+b.dataset.s))};
+let sx=null,swiped=false;$('#pw').onclick=e=>{if(swiped){swiped=false;return}const r=$('#pw').getBoundingClientRect();go(e.clientX-r.left<r.width*.3?-1:1)};
+$('#pw').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;swiped=false},{passive:true});$('#pw').addEventListener('touchend',e=>{const m=e.changedTouches[0].clientX-sx;if(Math.abs(m)>50){swiped=true;go(m<0?1:-1);setTimeout(()=>swiped=false,400)}});
+$('#main').addEventListener('click',e=>{if(e.target.id!=='menu')document.body.classList.remove('menu')});
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.target.id==='q')return;const K=e.key;
+  if(K===' '&&e.target.closest('button,a'))return;
+  if(K==='ArrowRight'||K==='PageDown'||K===' ')go(1);else if(K==='ArrowLeft'||K==='PageUp')go(-1);else if(K==='Home')show(0);else if(K==='End')show(1e9);else if(K==='n'||K==='N')open(cur+1);else if(K==='p'||K==='P')open(cur-1);else if(K==='s'||K==='S')note();else if(K==='f'||K==='F')full(!document.body.classList.contains('fs'));else if(K==='Escape'){full(false);document.body.classList.remove('menu')}else return;e.preventDefault()});
+new ResizeObserver(fit).observe($('#pw'));addEventListener('hashchange',route);route();
+</script></body></html>
