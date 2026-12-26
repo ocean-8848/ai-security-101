@@ -25,6 +25,13 @@
 
 顶部导航有“AI 安全研究动态”页，按时间倒序列出最新 AI 安全研究，详细内容写在相关章节末尾的“最新研究”一节里。这一页每天更新，最近一次是 2026-12-26（新增 5 项，进入 S24、S30、S22、S12、A14）。
 
+## Slides
+
+[Slides](https://ocean-8848.github.io/ai-security-101/slides.html) 共 79 讲、1497 页，每页是可缩放的矢量图，配这一页的讲稿。左右键或空格翻页，N / P 换讲，S 开关讲稿，F 全屏。阅读有 Slides 的章节时，页面右上角的“▶ Slides”直接打开那一讲；22 讲对应的章节还没有上线，只在 Slides 目录里列出。
+
+- `slides.html`：Slides 页面；`slides-index.js`：目录；`slides/<章节>.js`：每讲的画面和讲稿，打开时才加载；`slides/fonts/`：思源字体子集（OFL）；`slides/gsap.min.js`：动画组件 GSAP。
+- 这些都是生成文件，不手改。
+
 ## 浏览
 
 在线版是 GitHub Pages：<https://ocean-8848.github.io/ai-security-101/>，推送到 `main` 后自动更新。本地阅读时，站点主体是 `index.html`，用浏览器直接打开即可，不需要服务器。章节数据在页面脚本的 `PARTS` 数组里，小节模板在 `SUBS` 里，正文在 `BODY` 里。

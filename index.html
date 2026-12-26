@@ -179,6 +179,7 @@ blockquote.analogy { background: var(--gold-soft); }
   <button class="icon-btn" id="menuBtn" type="button" aria-label="打开目录">☰ 目录</button>
   <a class="brand" href="#home"><b>AI 安全学习站</b><span class="tick">Security for AI · AI for Security</span></a>
   <span class="spacer"></span>
+  <a class="icon-btn" id="slidesBtn" href="slides.html" title="打开 Slides 目录">▶ Slides</a>
   <button class="icon-btn" id="themeBtn" type="button" title="切换浅色 / 深色主题" aria-label="切换主题">☾</button>
 </header>
 <div class="shell">
@@ -193,6 +194,7 @@ blockquote.analogy { background: var(--gold-soft); }
 <script src="dia-kit.js"></script>
 <script src="dia.js"></script>
 <script src="answers.js"></script>
+<script src="slides-index.js"></script>
 <script src="plain-data.js"></script>
 <script src="plain.js"></script>
 
@@ -32780,6 +32782,7 @@ function homeHtml() {
 </div>
 <div class="base"><b>共同基础</b>：共 8 章，两条线开始前都先读。讲 AI 安全全景、大模型原理、应用架构、威胁建模、实验环境、授权边界，把全站控制收拢成一套企业方案的总体架构（<a href="#f06">企业 AI 安全体系</a>），以及从学习者到专家的能力地图、自测与作品集（<a href="#f07">从学习者到 AI 安全专家</a>）。</div>
 <div class="camp"><b>训练营与模板</b>：训练营共 15 关，是动手关卡（总览见<a href="#p00">训练营路线</a>），L1 练攻防 AI 系统，L2 练用 AI 做安全，L3 练平台与运营（网关、检测响应、编码 Agent 加固、影子 AI 发现、推理服务与 GPU 节点加固），最后做一个<a href="#p09">毕业项目</a>；另有 10 份评估与治理模板。遇到不认识的词，查<a href="#terms">术语总表</a>。</div>
+${(window.SLIDES || []).length ? `<div class="camp"><b>Slides</b>：共 ${window.SLIDES.length} 讲，把各章要点画成一页一页的图，带讲稿，适合先快速过一遍，或者拿去给团队讲。读某一章时，点右上角的 ▶ Slides 就能打开那一讲。<a href="slides.html">打开 Slides 目录</a></div>` : ''}
 <p>读图要点：</p>
 <ul>
 <li>两条线各分入门、进阶、实战三层。S 线另有“平台”一层，讲平台化方案、2025–2026 年的新攻击面，容器平台和智算集群这些 AI 基础设施，自己建设 Agent 产品时的安全设计，还有<a href="#s31">前沿模型自身的风险</a>和<a href="#s32">具身智能与工控</a>，以及“合规”一层（<a href="#s26">生成式 AI 服务合规工程</a>、<a href="#s27">AI 系统的隐私工程</a>）；A 线另有“扩展”一层，讲漏洞管理、数据安全、身份与云、业务风控。入门只需要共同基础。</li>
@@ -32839,6 +32842,11 @@ function filterTerms(q) {
   document.querySelectorAll('#tt tbody tr').forEach(r => { r.hidden = !!q && !r.textContent.toLowerCase().includes(q); if (!r.hidden) n++; });
   $('#tn').textContent = q ? (n ? `找到 ${n} 条` : '没有匹配的术语。换一个词，或用左侧的全文搜索。') : '';
 }
+function markSlides(id) {   // 右上角的 Slides 按钮：有演示稿的章节直接打开那一讲，其他页面打开目录（slides-index.js）
+  const s = (window.SLIDES || []).find(x => x.id === id), b = $('#slidesBtn');
+  b.href = 'slides.html' + (s ? '#' + id : '');
+  b.title = s ? `看这一章的 Slides（${s.pages} 页，带讲稿）` : '打开 Slides 目录';
+}
 function chapterHtml(d) {
   const kind = d.part.id === 's' || d.part.id === 'a' ? d.part.id : d.part.id;
   const subs = SUBS[kind] || SUBS.base;
@@ -32860,6 +32868,7 @@ function route() {
   $('#view').innerHTML = (id === 'home' ? homeHtml() : id === 'paths' ? pathsHtml() : id === 'news' ? newsHtml() : id === 'terms' ? termsHtml() : chapterHtml(d)) + pager(id);
   document.title = id === 'home' ? 'AI 安全学习站' : `${d.code ? d.code + ' ' : ''}${d.title} · AI 安全学习站`;
   markNav(id);
+  markSlides(id);
   document.body.classList.remove('menu-open');
   buildToc(id);
   const t = anchor && document.getElementById(anchor);
