@@ -17,6 +17,7 @@ button,input{font:inherit;color:inherit}
 #q{margin:6px 14px 8px;padding:7px 10px;border:1px solid var(--rule);background:var(--bg)}
 #list{overflow:auto;flex:1;padding:0 8px 16px}
 #list h2{font-size:12px;color:var(--ink2);margin:14px 8px 4px}
+#list summary{display:flex;gap:8px;align-items:baseline;padding:7px 8px;margin-top:4px;background:var(--bg);cursor:pointer;list-style:none;font-weight:600;line-height:1.4}#list summary::-webkit-details-marker{display:none}#list summary b{font-size:12px;color:var(--gold);min-width:18px}#list summary span{flex:1;min-width:0}#list summary small{color:var(--ink2);font-size:11px;font-weight:400;white-space:nowrap}#list summary em{display:block;font-style:normal;font-weight:400;font-size:12px;color:var(--ink2)}#list summary:hover span{color:var(--gold)}
 .ch{display:flex;gap:8px;align-items:baseline;padding:6px 8px;text-decoration:none;color:inherit;border-left:3px solid transparent}
 .ch:hover{background:var(--bg)}.ch[aria-current]{background:var(--soft);border-left-color:var(--gold)}
 .ch b{font-size:12px;color:var(--gold);min-width:28px}.ch span{flex:1;min-width:0}.ch small{color:var(--ink2);font-size:11px;white-space:nowrap}
@@ -57,7 +58,12 @@ const th=mem.get('aisec-theme');if(th)document.documentElement.dataset.theme=th;
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),DATA={},WAIT={};let cur=-1,k=0,scene=-1,tl=null,tw=null;
 window.SLIDES_LOADED=(id,d)=>{DATA[id]=d;const f=WAIT[id];delete WAIT[id];if(f)f()};
 function load(id,done){if(DATA[id])return done();const had=WAIT[id];WAIT[id]=done;if(had)return;const s=document.createElement('script');s.src='slides/'+id+'.js';s.onerror=()=>{delete WAIT[id];s.remove();if(CH[cur].id===id)$('#msg').textContent='这一讲没有加载成功，请刷新重试。'};document.head.appendChild(s)}
-function nav(){const q=$('#q').value.trim().toLowerCase();let g='',h='';CH.forEach((c,i)=>{if(q&&!(c.code+' '+c.title).toLowerCase().includes(q))return;if(c.group!==g)h+=`<h2>${esc(g=c.group)}</h2>`;h+=`<a class="ch" href="#${c.id}"${i===cur?' aria-current="page"':''}><b>${c.code}</b><span>${esc(c.title)}</span><small>${c.pages} 页</small></a>`});$('#list').innerHTML=h||'<p style="padding:8px">没有找到，换个词试试。</p>'}
+let lastQ='';
+function nav(){const q=$('#q').value.trim().toLowerCase(),keep=lastQ?[]:[...document.querySelectorAll('#list details[open]')].map(d=>d.dataset.g),G=[...new Set(CH.map(c=>c.group))];lastQ=q;let st='',h='';
+  G.forEach((g,n)=>{const all=CH.filter(c=>c.group===g),a=all[0],hit=q&&(g+' '+a.sub).toLowerCase().includes(q),rows=all.filter(c=>!q||hit||(c.code+' '+c.title).toLowerCase().includes(q));if(!rows.length)return;
+    if(a.stage!==st)h+=`<h2>${esc(st=a.stage)}</h2>`;
+    h+=`<details data-g="${esc(g)}"${q||keep.includes(g)||all.includes(CH[cur])?' open':''}><summary><b>${String(n+1).padStart(2,'0')}</b><span>${esc(g)}<em>${esc(a.sub)}</em></span><small>${all.length} 讲</small></summary>`+rows.map(c=>`<a class="ch" href="#${c.id}"${c===CH[cur]?' aria-current="page"':''}><b>${c.code}</b><span>${esc(c.title)}</span><small>${c.pages} 页</small></a>`).join('')+'</details>'});
+  $('#list').innerHTML=h||'<p style="padding:8px">没有找到，换个词试试。</p>'}
 function fit(){const w=$('#pw'),z=Math.min(w.clientWidth/1920,w.clientHeight/1080);$('#stage').style.transform=`translate(${(w.clientWidth-1920*z)/2}px,${(w.clientHeight-1080*z)/2}px) scale(${z})`}
 function open(i,p){
   i=(i+CH.length)%CH.length;const c=CH[i];
