@@ -65,7 +65,7 @@
 
 ## Slides
 
-[Slides](https://ocean-8848.github.io/ai-security-101/slides.html) 共 79 讲、1497 页，每页是可缩放的矢量图，配这一页的讲稿。左右键或空格翻页，N / P 换讲，S 开关讲稿，F 全屏。阅读有 Slides 的章节时，页面右上角的“▶ Slides”直接打开那一讲。
+[Slides](https://ocean-8848.github.io/ai-security-101/slides.html) 共 79 讲、1514 页，每页是可缩放的矢量图，配这一页的讲稿。左右键或空格翻页，N / P 换讲，S 开关讲稿，F 全屏。阅读有 Slides 的章节时，页面右上角的“▶ Slides”直接打开那一讲。
 
 - `slides.html`：Slides 页面；`slides-index.js`：目录；`slides/<章节>.js`：每讲的画面和讲稿，打开时才加载；`slides/fonts/`：思源字体子集（OFL）；`slides/gsap.min.js`：动画组件 GSAP。
 - 这些都是生成文件，不手改。
